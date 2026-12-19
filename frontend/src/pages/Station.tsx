@@ -1,13 +1,16 @@
 import { useEffect } from 'react';
-import { useParams, useSearchParams } from 'react-router';
+import { Link as RouterLink, useParams, useSearchParams } from 'react-router';
 import dayjs from 'dayjs';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import DayPicker from '../components/DayPicker';
 import Loading from '../components/Loading';
 import OnAirBadge from '../components/OnAirBadge';
 import TimeJump from '../components/TimeJump';
+import TopLists, { PeriodToggle } from '../components/TopLists';
+import { PERIODS, usePeriod } from '../period';
 import TrackName from '../components/TrackName';
 import Page from '../components/layout/Page';
 import PageHeader from '../components/layout/PageHeader';
@@ -69,8 +72,7 @@ function PlaylistRow({ row, at }: { row: Row, at: string }) {
   )
 }
 
-export default function StationPage() {
-  const { stationId } = useParams()
+function Playlist({ stationId, now }: { stationId: string, now?: StationNow }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const today = dayjs().format(DAY_FORMAT)
   const day = searchParams.get('day') ?? today
@@ -85,8 +87,6 @@ export default function StationPage() {
     return params
   }, { replace: true })
 
-  const station = useApi<Station>(`/stations/${stationId}`)
-  const now = useApi<StationNow>(`/stations/${stationId}/now`, {}, { refetchInterval: 15_000, enabled: station.data?.active })
   const dayStart = dayjs(day).startOf('day')
   const played = useApi<Paginated<TrackPlayed>>(`/stations/${stationId}/played`, {
     query: `start>=${dayStart.toISOString()};start<${dayStart.add(1, 'day').toISOString()}`,
@@ -103,7 +103,7 @@ export default function StationPage() {
   }))
 
   // what is on air now, also when the daemon has not stored it yet
-  const nowData = now.data
+  const nowData = now
   if (isToday && nowData?.status === 'music' && nowData.track_name) {
     const latest = plays[0]
     if (latest && nowData.track?.id === latest.track.id) {
@@ -154,14 +154,7 @@ export default function StationPage() {
   }
 
   return (
-    <Page>
-      <PageHeader
-        breadcrumbs={[{ label: 'Now playing', to: '/' }, { label: station.data?.name ?? '' }]}
-        kind="Station"
-        title={station.data?.name ?? ' '}
-        meta={nowData && <NowLine now={nowData} />}
-      />
-
+    <>
       <Paper sx={{ p: 2, display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: '16px 24px' }}>
         <DayPicker value={day} onChange={value => setParams({ day: value === today ? null : value })} />
         <TimeJump value={at} onChange={value => setParams({ at: value === null ? null : formatTime(value) })} />
@@ -191,6 +184,66 @@ export default function StationPage() {
           ))}
         </Box>
       </Section>
+    </>
+  )
+}
+
+const VIEWS = [
+  { view: 'playlist', label: 'Playlist', path: '' },
+  { view: 'top', label: 'Most played', path: '/top' },
+] as const
+
+function ViewSwitch({ stationId, view }: { stationId: string, view: 'playlist' | 'top' }) {
+  return (
+    <Box component="nav" aria-label="Station views" sx={{ display: 'flex', gap: 0.5, bgcolor: '#EBEBE6', p: 0.5, borderRadius: 2.5 }}>
+      {VIEWS.map(v => (
+        <Button
+          key={v.view}
+          component={RouterLink}
+          to={`/stations/${stationId}${v.path}`}
+          aria-current={v.view === view ? 'page' : undefined}
+          sx={{
+            minHeight: 36, px: 1.75, borderRadius: 2,
+            ...(v.view === view
+              ? { bgcolor: 'background.paper', color: 'text.primary', boxShadow: '0 1px 2px rgba(21, 23, 28, 0.08)' }
+              : { color: 'text.secondary', fontWeight: 500 }),
+          }}
+        >
+          {v.label}
+        </Button>
+      ))}
+    </Box>
+  )
+}
+
+function MostPlayed({ stationId }: { stationId: string }) {
+  const [period, setPeriod] = usePeriod()
+  return (
+    <>
+      <Paper sx={{ p: 2, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '16px 24px' }}>
+        <PeriodToggle value={period} onChange={setPeriod} />
+        <Typography variant="body2" color="text.secondary">Most played {PERIODS[period].text}</Typography>
+      </Paper>
+      <TopLists period={period} station={Number(stationId)} />
+    </>
+  )
+}
+
+export default function StationPage({ view }: { view: 'playlist' | 'top' }) {
+  const { stationId } = useParams()
+  const station = useApi<Station>(`/stations/${stationId}`)
+  const now = useApi<StationNow>(`/stations/${stationId}/now`, {}, { refetchInterval: 15_000, enabled: station.data?.active })
+
+  return (
+    <Page>
+      <PageHeader
+        breadcrumbs={[{ label: 'Now playing', to: '/' }, { label: station.data?.name ?? '' }]}
+        kind="Station"
+        title={station.data?.name ?? ' '}
+        meta={now.data && <NowLine now={now.data} />}
+        actions={<ViewSwitch stationId={stationId!} view={view} />}
+      />
+      {view === 'playlist' ? <Playlist stationId={stationId!} now={now.data} /> : <MostPlayed stationId={stationId!} />}
     </Page>
   )
 }

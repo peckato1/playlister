@@ -16,7 +16,8 @@ function App() {
       <Container component="main" maxWidth="lg" sx={{ pt: 3, pb: 8 }}>
         <Routes>
           <Route path="/" element={<NowPlaying />} />
-          <Route path="/stations/:stationId" element={<Station />} />
+          <Route path="/stations/:stationId" element={<Station view="playlist" />} />
+          <Route path="/stations/:stationId/top" element={<Station view="top" />} />
           {/* also the former tabs, e.g. /tracks/1/stats */}
           <Route path="/interprets/:interpretId/*" element={<Interpret />} />
           <Route path="/tracks/:trackId/*" element={<Track />} />
