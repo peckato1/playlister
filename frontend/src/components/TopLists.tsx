@@ -1,7 +1,8 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router';
 import dayjs from 'dayjs';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -20,6 +21,7 @@ import { InterpretPlays, Paginated, TrackPlays } from '../model';
 import { Period, PERIODS } from '../period';
 
 const LIMIT = 50
+const SHORT = 10  // rows shown until the table is expanded
 
 export function PeriodToggle({ value, onChange }: { value: Period, onChange: (period: Period) => void }) {
   return (
@@ -47,31 +49,41 @@ interface TopTableProps {
 }
 
 function TopTable({ id, title, column, subtitle, empty = 'Nothing played in this period.', rows, isLoading }: TopTableProps) {
+  const [expanded, setExpanded] = useState(false)
+  const shown = expanded ? rows : rows?.slice(0, SHORT)
+
   return (
     <Section id={id} title={title} subtitle={subtitle}>
       {isLoading ? <Loading /> : rows?.length === 0 ? (
         <Typography color="text.secondary">{empty}</Typography>
       ) : (
-        <TableContainer>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell align="right" sx={{ width: '3em' }}>#</TableCell>
-                <TableCell>{column ?? title.replace(/s$/, '')}</TableCell>
-                <TableCell align="right" sx={{ width: '5em' }}>Plays</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {rows?.map((row, i) => (
-                <TableRow key={row.key}>
-                  <TableCell align="right" sx={{ color: 'text.secondary' }}>{i + 1}</TableCell>
-                  <TableCell>{row.name}</TableCell>
-                  <TableCell align="right">{row.plays.toLocaleString()}</TableCell>
+        <>
+          <TableContainer>
+            <Table size="small">
+              <TableHead>
+                <TableRow>
+                  <TableCell align="right" sx={{ width: '3em' }}>#</TableCell>
+                  <TableCell>{column ?? title.replace(/s$/, '')}</TableCell>
+                  <TableCell align="right" sx={{ width: '5em' }}>Plays</TableCell>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
+              </TableHead>
+              <TableBody>
+                {shown?.map((row, i) => (
+                  <TableRow key={row.key}>
+                    <TableCell align="right" sx={{ color: 'text.secondary' }}>{i + 1}</TableCell>
+                    <TableCell>{row.name}</TableCell>
+                    <TableCell align="right">{row.plays.toLocaleString()}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+          {rows && rows.length > SHORT && (
+            <Button size="small" onClick={() => setExpanded(!expanded)} sx={{ alignSelf: 'flex-start' }}>
+              {expanded ? `Show top ${SHORT}` : `Show top ${rows.length}`}
+            </Button>
+          )}
+        </>
       )}
     </Section>
   )
@@ -109,28 +121,27 @@ export default function TopLists({ period, station }: { period: Period, station?
         isLoading={tracks.isLoading}
         rows={tracks.data?.map(e => ({ key: e.track.id, plays: e.plays, name: <TrackName track={e.track} interpret={e.track.interpret} /> }))}
       />
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+      <TopTable
+        title="Interprets"
+        isLoading={interprets.isLoading}
+        rows={interprets.data?.map(e => ({
+          key: e.interpret.id, plays: e.plays,
+          name: <Box component="span" sx={{ fontWeight: 600 }}><Link to={`/interprets/${e.interpret.id}`}>{e.interpret.name}</Link></Box>,
+        }))}
+      />
+      {/* in the wide column under the tracks */}
+      {params.since !== undefined && (
         <TopTable
-          title="Interprets"
-          isLoading={interprets.isLoading}
-          rows={interprets.data?.map(e => ({
-            key: e.interpret.id, plays: e.plays,
-            name: <Box component="span" sx={{ fontWeight: 600 }}><Link to={`/interprets/${e.interpret.id}`}>{e.interpret.name}</Link></Box>,
-          }))}
+          id="new-tracks"
+          title="New tracks"
+          column="Track"
+          subtitle={newTotal !== undefined && `${newTotal.toLocaleString()} first played ${station === undefined ? '' : 'on this station '}`
+            + PERIODS[period].text + ', the most played first'}
+          empty="No new tracks in this period."
+          isLoading={newTracks.isLoading}
+          rows={newTracks.data?.data.map(e => ({ key: e.track.id, plays: e.plays, name: <TrackName track={e.track} interpret={e.track.interpret} /> }))}
         />
-        {params.since !== undefined && (
-          <TopTable
-            id="new-tracks"
-            title="New tracks"
-            column="Track"
-            subtitle={newTotal !== undefined && `${newTotal.toLocaleString()} first played ${station === undefined ? '' : 'on this station '}`
-              + PERIODS[period].text + (newTotal > LIMIT ? `, the ${LIMIT} most played` : '')}
-            empty="No new tracks in this period."
-            isLoading={newTracks.isLoading}
-            rows={newTracks.data?.data.map(e => ({ key: e.track.id, plays: e.plays, name: <TrackName track={e.track} interpret={e.track.interpret} /> }))}
-          />
-        )}
-      </Box>
+      )}
     </Box>
   )
 }
