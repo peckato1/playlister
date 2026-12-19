@@ -24,7 +24,3 @@ def open_database(path: str, readonly: bool = False) -> peewee.SqliteDatabase:
     model.bind_models(db)
     return db
 
-
-def create_schema(db: peewee.Database):
-    with db.atomic():
-        db.create_tables(model.MODELS, safe=True)

@@ -6,6 +6,7 @@ import sys
 
 import playlister
 import playlister.db
+import playlister.migrations
 import playlister.stations
 
 
@@ -42,7 +43,7 @@ if __name__ == '__main__':
     loguru.logger.add(sys.stderr, level=param(args.log_level, 'PLAYLISTER_LOG_LEVEL', 'info').upper())
 
     db = playlister.db.open_database(param(args.db_path, 'PLAYLISTER_DB_PATH'))
-    playlister.db.create_schema(db)
+    playlister.migrations.migrate(db)
     playlister.stations.sync_stations(db)
 
     daemon = playlister.PlaylisterDaemon(db)

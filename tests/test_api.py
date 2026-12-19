@@ -9,6 +9,7 @@ import fastapi.testclient
 
 import playlister.api
 import playlister.db
+import playlister.migrations
 from playlister import model
 from playlister.daemon import data
 from playlister.daemon.persist import DatabaseWriter
@@ -24,7 +25,7 @@ class TestApi(unittest.TestCase):
 
         db = playlister.db.open_database(path)
         with db:
-            playlister.db.create_schema(db)
+            playlister.migrations.migrate(db)
             station1 = model.Station.create(name='Radiožurnál', loader_class='L')
             station2 = model.Station.create(name='Dvojka', loader_class='L')
             DatabaseWriter(db, station1).write(T0, [
@@ -129,7 +130,7 @@ class TestFrontend(unittest.TestCase):
 
         db = playlister.db.open_database(str(root / 'test.sqlite'))
         with db:
-            playlister.db.create_schema(db)
+            playlister.migrations.migrate(db)
 
         with unittest.mock.patch.dict(os.environ, {'PLAYLISTER_FRONTEND_DIR': str(root / 'dist'),
                                                    'PLAYLISTER_BASE_PATH': '/playlister'}):
