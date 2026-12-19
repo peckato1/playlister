@@ -1,7 +1,9 @@
 import datetime
+import os
 import pathlib
 import tempfile
 import unittest
+import unittest.mock
 
 import fastapi.testclient
 
@@ -43,11 +45,11 @@ class TestApi(unittest.TestCase):
         self.assertEqual(r.status_code, status_code, r.text)
         return r.json()
 
-    def played_ids(self, url='/v1/played', **params):
+    def played_ids(self, url='/api/v1/played', **params):
         return [(e['station']['id'], e['track']['id']) for e in self.get(url, **params)['data']]
 
     def test_played(self):
-        res = self.get('/v1/played')
+        res = self.get('/api/v1/played')
         self.assertEqual(res['pagination'], {'total': 3, 'page': 1, 'last_page': 1, 'limit': 500})
         self.assertEqual(res['data'][0], {
             'start': '2025-02-06T13:00:00Z',
@@ -57,31 +59,31 @@ class TestApi(unittest.TestCase):
         })
 
     def test_endpoints(self):
-        self.assertEqual(self.played_ids('/v1/stations/1/played'), [(1, 2), (1, 1)])
-        self.assertEqual(self.played_ids('/v1/interprets/1/played'), [(2, 1), (1, 1)])
-        self.assertEqual(self.played_ids('/v1/tracks/2/played'), [(1, 2)])
-        self.assertEqual(self.get('/v1/stations/2')['name'], 'Dvojka')
-        self.assertEqual(self.get('/v1/interprets/2')['name'], 'A_B')
-        self.assertEqual(self.get('/v1/tracks/2')['interpret']['name'], 'A_B')
-        self.assertEqual([e['id'] for e in self.get('/v1/stations')['data']], [1, 2])
-        self.assertEqual([e['id'] for e in self.get('/v1/interprets')['data']], [1, 2])
-        self.assertEqual([e['id'] for e in self.get('/v1/interprets/1/tracks')['data']], [1])
-        self.assertEqual([e['id'] for e in self.get('/v1/tracks')['data']], [1, 2])
+        self.assertEqual(self.played_ids('/api/v1/stations/1/played'), [(1, 2), (1, 1)])
+        self.assertEqual(self.played_ids('/api/v1/interprets/1/played'), [(2, 1), (1, 1)])
+        self.assertEqual(self.played_ids('/api/v1/tracks/2/played'), [(1, 2)])
+        self.assertEqual(self.get('/api/v1/stations/2')['name'], 'Dvojka')
+        self.assertEqual(self.get('/api/v1/interprets/2')['name'], 'A_B')
+        self.assertEqual(self.get('/api/v1/tracks/2')['interpret']['name'], 'A_B')
+        self.assertEqual([e['id'] for e in self.get('/api/v1/stations')['data']], [1, 2])
+        self.assertEqual([e['id'] for e in self.get('/api/v1/interprets')['data']], [1, 2])
+        self.assertEqual([e['id'] for e in self.get('/api/v1/interprets/1/tracks')['data']], [1])
+        self.assertEqual([e['id'] for e in self.get('/api/v1/tracks')['data']], [1, 2])
 
     def test_pagination(self):
-        res = self.get('/v1/played', limit=2, page=2)
+        res = self.get('/api/v1/played', limit=2, page=2)
         self.assertEqual(res['pagination'], {'total': 3, 'page': 2, 'last_page': 2, 'limit': 2})
         self.assertEqual(len(res['data']), 1)
 
-        self.get('/v1/played', 422, limit=0)
-        self.get('/v1/played', 422, limit=1001)
-        self.get('/v1/played', 422, page=0)
+        self.get('/api/v1/played', 422, limit=0)
+        self.get('/api/v1/played', 422, limit=1001)
+        self.get('/api/v1/played', 422, page=0)
 
     def test_sort(self):
         self.assertEqual(self.played_ids(sort='+synced;+start'), [(1, 1), (1, 2), (2, 1)])
-        self.assertEqual([e['name'] for e in self.get('/v1/stations', sort='+station')['data']],
+        self.assertEqual([e['name'] for e in self.get('/api/v1/stations', sort='+station')['data']],
                          ['Dvojka', 'Radiožurnál'])
-        self.assertEqual([e['name'] for e in self.get('/v1/stations', sort='-station')['data']],
+        self.assertEqual([e['name'] for e in self.get('/api/v1/stations', sort='-station')['data']],
                          ['Radiožurnál', 'Dvojka'])
 
     def test_readonly(self):
@@ -100,18 +102,49 @@ class TestApi(unittest.TestCase):
         self.assertEqual(self.played_ids(query='station~=dvoj'), [(2, 1)])
         self.assertEqual(self.played_ids(query='interpret~=_'), [(1, 2)])
         self.assertEqual(self.played_ids(query='interpret~=%'), [])
-        self.assertEqual([e['id'] for e in self.get('/v1/interprets', query='interpret~=ČECH')['data']], [1])
+        self.assertEqual([e['id'] for e in self.get('/api/v1/interprets', query='interpret~=ČECH')['data']], [1])
 
     def test_invalidQuery(self):
-        self.get('/v1/played', 400, query='interpret')
-        self.get('/v1/played', 400, query='foo~=x')
-        self.get('/v1/played', 400, sort='-foo')
-        self.get('/v1/played', 400, query='start>=yesterday')
-        self.get('/v1/played', 400, query='start>=2025-19-01T00:00:00Z')
-        self.get('/v1/stations', 400, query='track~=x')  # not joined in this endpoint
-        self.get('/v1/interprets', 400, sort='+track')
+        self.get('/api/v1/played', 400, query='interpret')
+        self.get('/api/v1/played', 400, query='foo~=x')
+        self.get('/api/v1/played', 400, sort='-foo')
+        self.get('/api/v1/played', 400, query='start>=yesterday')
+        self.get('/api/v1/played', 400, query='start>=2025-19-01T00:00:00Z')
+        self.get('/api/v1/stations', 400, query='track~=x')  # not joined in this endpoint
+        self.get('/api/v1/interprets', 400, sort='+track')
 
     def test_notFound(self):
-        self.get('/v1/stations/999', 404)
-        self.get('/v1/interprets/999', 404)
-        self.get('/v1/tracks/999', 404)
+        self.get('/api/v1/stations/999', 404)
+        self.get('/api/v1/interprets/999', 404)
+        self.get('/api/v1/tracks/999', 404)
+
+
+class TestFrontend(unittest.TestCase):
+    def setUp(self):
+        self.tmpdir = tempfile.TemporaryDirectory()
+        root = pathlib.Path(self.tmpdir.name)
+        (root / 'dist' / 'assets').mkdir(parents=True)
+        (root / 'dist' / 'index.html').write_text('<head><base href="/" /></head>')
+        (root / 'dist' / 'assets' / 'app.js').write_text('js')
+
+        db = playlister.db.open_database(str(root / 'test.sqlite'))
+        with db:
+            playlister.db.create_schema(db)
+
+        with unittest.mock.patch.dict(os.environ, {'PLAYLISTER_FRONTEND_DIR': str(root / 'dist'),
+                                                   'PLAYLISTER_BASE_PATH': '/playlister'}):
+            self.client = fastapi.testclient.TestClient(playlister.api.create_app(str(root / 'test.sqlite')))
+
+    def tearDown(self):
+        self.tmpdir.cleanup()
+
+    def test_frontend(self):
+        for path in ['/', '/tracks/1']:
+            r = self.client.get(path)
+            self.assertEqual(r.status_code, 200)
+            self.assertEqual(r.text, '<head><base href="/playlister/" /></head>')
+
+        self.assertEqual(self.client.get('/assets/app.js').text, 'js')
+        self.assertEqual(self.client.get('/assets/missing.js').status_code, 404)
+        self.assertEqual(self.client.get('/api/v1/stations').status_code, 200)
+        self.assertEqual(self.client.get('/api/v2/stations').status_code, 404)

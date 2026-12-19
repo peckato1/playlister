@@ -4,6 +4,7 @@ import os
 import peewee
 
 import playlister.db
+from .frontend import mount_frontend
 from .v1.main import router as v1
 
 
@@ -18,5 +19,10 @@ def create_app(db_path: str | None = None):
     def not_found(request, exc):
         return fastapi.responses.JSONResponse(status_code=404, content={"detail": "Not found"})
 
-    app.include_router(v1, prefix="/v1")
+    app.include_router(v1, prefix="/api/v1")
+
+    # the frontend's catch-all route must come after the API
+    if frontend_dir := os.environ.get('PLAYLISTER_FRONTEND_DIR'):
+        mount_frontend(app, frontend_dir, os.environ.get('PLAYLISTER_BASE_PATH', '/'))
+
     return app
