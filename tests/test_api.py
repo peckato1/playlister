@@ -106,3 +106,8 @@ class TestApi(unittest.TestCase):
         self.get('/v1/played', 400, query='start>=2025-19-01T00:00:00Z')
         self.get('/v1/stations', 400, query='track~=x')  # not joined in this endpoint
         self.get('/v1/interprets', 400, sort='+track')
+
+    def test_notFound(self):
+        self.get('/v1/stations/999', 404)
+        self.get('/v1/interprets/999', 404)
+        self.get('/v1/tracks/999', 404)
