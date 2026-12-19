@@ -3,7 +3,7 @@ import Container from '@mui/material/Container';
 import { BASE_PATH } from './config';
 import Header from './components/layout/Header';
 
-import Home from './pages/Home';
+import NowPlaying from './pages/NowPlaying';
 import Station from './pages/Station';
 import Interpret from './pages/Interpret';
 import InterpretTrackList from './pages/InterpretTrackList';
@@ -19,7 +19,7 @@ function App() {
       <Header />
       <Container component="main" maxWidth="lg" sx={{ pt: 3, pb: 8 }}>
         <Routes>
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={<NowPlaying />} />
           <Route path="/stations/:stationId" element={<Station />} />
           <Route path="/interprets/:interpretId" element={<Interpret />}>
             <Route index element={<InterpretPlayed />} />
