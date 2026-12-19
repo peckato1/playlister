@@ -14,6 +14,7 @@ import Track from './pages/Track';
 import TrackDashboard from './pages/TrackDashboard';
 import TrackPlayed from './pages/TrackPlayed';
 import About from './pages/About';
+import Charts from './pages/Charts';
 
 function App() {
   return (
@@ -45,6 +46,7 @@ function App() {
                   <Route index element={<TrackPlayed />} />
                 </Route>
               </Route>
+              <Route path="/charts" element={<Charts />} />
               <Route path="/about" element={<About />} />
             </Routes>
           </Container>

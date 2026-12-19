@@ -42,6 +42,9 @@ const links = [[{
 }, {
   text: 'Tracks',
   link: '/tracks',
+}, {
+  text: 'Charts',
+  link: '/charts',
 }], [{
   text: 'About',
   link: '/about',
