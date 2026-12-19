@@ -239,6 +239,18 @@ class TestApi(unittest.TestCase):
             'plays': 0, 'stations': 0, 'tracks': 0, 'first_played': None, 'last_played': None,
         })
 
+    def test_newTracks(self):
+        def new(**params):
+            res = self.get('/api/v1/stats/new-tracks', **params)
+            return res['pagination']['total'], [(e['track']['id'], e['plays']) for e in res['data']]
+
+        self.assertEqual(new(since='2025-02-06T00:00:00Z'), (2, [(1, 2), (2, 1)]))
+        self.assertEqual(new(since='2025-02-06T12:05:00Z'), (1, [(2, 1)]))  # track 1 was played at 12:00
+        self.assertEqual(new(since='2025-02-06T12:05:00Z', limit=1, page=2), (1, []))
+        self.assertEqual(new(since='2025-02-06T12:30:00Z', station=2), (1, [(1, 1)]))  # new on that station
+        self.assertEqual(new(since='2025-02-06T12:30:00Z'), (0, []))
+        self.get('/api/v1/stats/new-tracks', 400)
+
     def test_now(self):
         now = datetime.datetime.now(datetime.UTC)
         NowTestLoader.responses = {

@@ -264,6 +264,27 @@ def stats_summary(period: Period) -> apimodel.PlaysSummary:
     return plays_summary(period(m.TrackPlayed.select()))
 
 
+@router.get("/stats/new-tracks")
+def new_tracks(pagination: Pagination, period: Period) -> apimodel.PaginatedResponse[apimodel.TrackPlays]:
+    """Tracks first played in the period, of all stations or on one, the most played first; 'since' is required.
+    First as far as the database goes back."""
+    if period.since is None:
+        raise fastapi.HTTPException(status_code=400, detail="'since' is required")
+    earlier = m.TrackPlayed.alias()
+    played_before = earlier.select(earlier.track).where(earlier.track == m.TrackPlayed.track, earlier.start < period.since)
+    if period.station is not None:
+        played_before = played_before.where(earlier.station == period.station)
+
+    plays = peewee.fn.COUNT(m.TrackPlayed.start).alias('plays')
+    return pagination(period(m.TrackPlayed
+                             .select(m.Track, m.Interpret, plays)
+                             .join(m.Track)
+                             .join(m.Interpret)
+                             .where(~peewee.fn.EXISTS(played_before))
+                             .group_by(m.Track.id)
+                             .order_by(plays.desc(), m.Track.name_norm)))
+
+
 @router.get("/search")
 def search(q: typing.Annotated[str, fastapi.Query(min_length=1, max_length=200)],
            limit: typing.Annotated[int, fastapi.Query(ge=1, le=50)] = 5) -> apimodel.SearchResult:
