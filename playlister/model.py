@@ -64,6 +64,7 @@ class Station(BaseModel):
     last_success_at = UTCDateTimeField(null=True)
     last_error_at = UTCDateTimeField(null=True)
     last_error = peewee.TextField(null=True)
+    active = peewee.BooleanField(default=True, constraints=[peewee.SQL('DEFAULT 1')])  # fetched by the daemon
 
 
 class LoaderParams(BaseModel):

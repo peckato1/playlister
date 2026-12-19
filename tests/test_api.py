@@ -166,6 +166,11 @@ class TestApi(unittest.TestCase):
         self.set_status(2, last_success_at=now)
         self.assertEqual(self.get('/api/v1/health')['ok'], True)
 
+        # inactive stations are ignored
+        self.set_status(2, last_success_at=None, active=0)
+        res = self.get('/api/v1/health')
+        self.assertEqual([s['id'] for s in res['stations']], [1])
+
     def set_status(self, station_id, **values):
         # the models are bound to the read-only database of the app
         with sqlite3.connect(self.path) as conn:

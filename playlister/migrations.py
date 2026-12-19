@@ -61,6 +61,10 @@ MIGRATIONS: list[list[str]] = [
         'ALTER TABLE "station" ADD COLUMN "last_error_at" DATETIME',
         'ALTER TABLE "station" ADD COLUMN "last_error" TEXT',
     ],
+    # 3: inactive stations are kept for their history but not fetched
+    [
+        'ALTER TABLE "station" ADD COLUMN "active" INTEGER NOT NULL DEFAULT 1',
+    ],
 ]
 
 

@@ -11,6 +11,7 @@ class Station:
     name: str
     loader_class: str
     loader_params: dict[str, str]
+    active: bool = True
 
 
 # IDs are kept stable, played tracks reference them
@@ -25,7 +26,7 @@ STATIONS = [
     Station(8, 'ČRo D-dur', 'CzechRadioLoader', {'stationname': 'd-dur'}),
     Station(9, 'ČRo Jazz', 'CzechRadioLoader', {'stationname': 'jazz'}),
     Station(10, 'ČRo Pohoda', 'CzechRadioLoader', {'stationname': 'pohoda'}),
-    Station(11, 'ČRo Rádio Junior +', 'CzechRadioLoader', {'stationname': 'webik'}),
+    Station(11, 'ČRo Rádio Junior +', 'CzechRadioLoader', {'stationname': 'webik'}, active=False),  # no playlist since 2025
     Station(13, 'ČRo Brno', 'CzechRadioLoader', {'stationname': 'brno'}),
     Station(14, 'ČRo České Budějovice', 'CzechRadioLoader', {'stationname': 'cb'}),
     Station(15, 'ČRo Hradec Králové', 'CzechRadioLoader', {'stationname': 'hradec'}),
@@ -48,9 +49,9 @@ def sync_stations(db: peewee.Database, stations: list[Station] = STATIONS):
     with db.atomic():
         for station in stations:
             (model.Station
-             .insert(id=station.id, name=station.name, loader_class=station.loader_class)
+             .insert(id=station.id, name=station.name, loader_class=station.loader_class, active=station.active)
              .on_conflict(conflict_target=[model.Station.id],
-                          preserve=[model.Station.name, model.Station.loader_class])
+                          preserve=[model.Station.name, model.Station.loader_class, model.Station.active])
              .execute())
 
             model.LoaderParams.delete().where(model.LoaderParams.station == station.id).execute()

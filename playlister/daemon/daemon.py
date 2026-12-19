@@ -22,7 +22,7 @@ class PlaylisterDaemon:
         self.scheduler = sched.scheduler(time.time, time.sleep)
 
         with self.db.atomic():
-            self.loaders = list(map(lambda s: self._create_loader(s), model.Station.select().execute()))
+            self.loaders = list(map(lambda s: self._create_loader(s), model.Station.select().where(model.Station.active).execute()))
 
     @classmethod
     def _create_loader(cls, station: model.Station):

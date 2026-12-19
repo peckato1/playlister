@@ -131,7 +131,7 @@ def health(request: fastapi.Request, response: fastapi.Response) -> apimodel.Hea
         last_success_at=s.last_success_at,
         last_error_at=s.last_error_at,
         last_error=s.last_error,
-    ) for s in m.Station.select().order_by(m.Station.id)]
+    ) for s in m.Station.select().where(m.Station.active).order_by(m.Station.id)]
 
     ok = len(stations) > 0 and all(s.ok for s in stations)
     if not ok:

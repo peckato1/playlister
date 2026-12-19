@@ -29,6 +29,10 @@ class TestDaemon(DBTest):
             self.daemon._loader_fetch(loader)
         self.assertEqual(self.status(), [(True, False, None), (False, True, 'Failed to fetch: timed out')])
 
+    def test_inactiveStationsAreNotFetched(self):
+        model.Station.update(active=False).where(model.Station.name == 'station2').execute()
+        self.assertEqual([loader.station.name for loader in PlaylisterDaemon(self.db).loaders], ['station1'])
+
     def test_syncDoesNotReportStatus(self):
         with unittest.mock.patch.object(FakeLoader, 'fetch', return_value=[]):
             self.daemon.sync(datetime.date(2025, 1, 1), datetime.date(2025, 1, 2))
