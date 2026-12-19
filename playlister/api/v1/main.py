@@ -16,7 +16,9 @@ router = fastapi.APIRouter(
 
 
 class PaginationQ:
-    def __init__(self, limit: int = 500, page: int = 1):
+    def __init__(self,
+                 limit: typing.Annotated[int, fastapi.Query(ge=1, le=1000)] = 500,
+                 page: typing.Annotated[int, fastapi.Query(ge=1)] = 1):
         self.limit = limit
         self.page = page
 

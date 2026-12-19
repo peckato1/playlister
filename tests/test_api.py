@@ -73,6 +73,10 @@ class TestApi(unittest.TestCase):
         self.assertEqual(res['pagination'], {'total': 3, 'page': 2, 'last_page': 2, 'limit': 2})
         self.assertEqual(len(res['data']), 1)
 
+        self.get('/v1/played', 422, limit=0)
+        self.get('/v1/played', 422, limit=1001)
+        self.get('/v1/played', 422, page=0)
+
     def test_sort(self):
         self.assertEqual(self.played_ids(sort='+synced;+start'), [(1, 1), (1, 2), (2, 1)])
         self.assertEqual([e['name'] for e in self.get('/v1/stations', sort='+station')['data']],
