@@ -34,47 +34,20 @@ class DatabaseWriter:
         model.TrackPlayed.get_or_create(track_id=track.id, start=entry.start, station=self.station, defaults={'synced_at': sync_time})
 
     def _find_interpret(self, name: str, meta=None):
-        if meta is None:
-            meta = dict()
-
-        try:
-            logger.trace(f"Querying for interpret '{name}'")
-            resultset = model.Interpret.select().where(model.Interpret.name ** name)
-            logger.trace(f" - {resultset.sql()}")
-            logger.trace(f' - Found {len(resultset)} results')
-
-            if len(resultset) == 0:
-                raise model.Interpret.DoesNotExist
-            if len(resultset) > 1:
-                raise RuntimeError("Multiple interprets found")
-
-            m = resultset[0]
-        except model.Interpret.DoesNotExist:
+        m = model.Interpret.get_or_none(model.Interpret.name_norm == model.normalize_name(name))
+        if m is None:
             logger.trace(f"Creating interpret '{name}'")
             m = model.Interpret.create(name=name)
 
-        createMetadata(model.InterpretMetadata, m, meta)
+        createMetadata(model.InterpretMetadata, m, meta or {})
         return m
 
     def _find_track(self, interpret: model.Interpret, name: str, meta=None):
-        if meta is None:
-            meta = dict()
-
-        try:
-            logger.trace(f"Querying for track '{name}' by '{interpret.name}'")
-            resultset = model.Track.select().where(model.Track.name ** name, model.Track.interpret == interpret)
-            logger.trace(f" - {resultset.sql()}")
-            logger.trace(f' - Found {len(resultset)} results')
-
-            if len(resultset) == 0:
-                raise model.Track.DoesNotExist
-            if len(resultset) > 1:
-                raise RuntimeError("Multiple tracks found")
-
-            m = resultset[0]
-        except model.Track.DoesNotExist:
+        m = model.Track.get_or_none(model.Track.interpret == interpret,
+                                    model.Track.name_norm == model.normalize_name(name))
+        if m is None:
             logger.trace(f"Creating track '{name}' by '{interpret.name}'")
             m = model.Track.create(name=name, interpret=interpret)
 
-        createMetadata(model.TrackMetadata, m, meta)
+        createMetadata(model.TrackMetadata, m, meta or {})
         return m

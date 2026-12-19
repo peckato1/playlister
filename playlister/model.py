@@ -1,6 +1,17 @@
 import datetime
+import unicodedata
 
 import peewee
+
+
+def normalize_name(name: str) -> str:
+    """
+    Key for case-insensitive matching of interpret and track names.
+
+    SQLite's LIKE and lower() only fold ASCII letters, which is not enough
+    for names like 'Čechomor', so the normalized form is stored alongside.
+    """
+    return ' '.join(unicodedata.normalize('NFC', name).casefold().split())
 
 
 class UTCDateTimeField(peewee.DateTimeField):
@@ -63,9 +74,16 @@ class LoaderParams(BaseModel):
         )
 
 
-class Interpret(BaseModel):
+class NormalizedNameMixin:
+    def save(self, *args, **kwargs):
+        self.name_norm = normalize_name(self.name)
+        return super().save(*args, **kwargs)
+
+
+class Interpret(NormalizedNameMixin, BaseModel):
     id = peewee.AutoField(primary_key=True)
     name = peewee.CharField(index=True)
+    name_norm = peewee.CharField(unique=True)
 
 
 class InterpretMetadata(BaseModel):
@@ -80,10 +98,16 @@ class InterpretMetadata(BaseModel):
         )
 
 
-class Track(BaseModel):
+class Track(NormalizedNameMixin, BaseModel):
     id = peewee.AutoField(primary_key=True)
     name = peewee.CharField(index=True)
+    name_norm = peewee.CharField(index=True)
     interpret = peewee.ForeignKeyField(Interpret, backref='tracks', column_name='interpret_id')
+
+    class Meta:
+        indexes = (
+            (('interpret', 'name_norm'), True),
+        )
 
 
 class TrackMetadata(BaseModel):

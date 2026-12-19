@@ -30,7 +30,7 @@ class TestPersisting(DBTest):
         }])
         self.assertDbEqual(model.Interpret, [{
             'id': 1,
-            'name': "I"
+            'name': "I", 'name_norm': "i"
         }])
         self.assertDbEqual(model.InterpretMetadata, [
             {'interpret': 1, 'key': 'm1', 'value': 'v1'},
@@ -38,7 +38,7 @@ class TestPersisting(DBTest):
         ])
         self.assertDbEqual(model.Track, [{
             'id': 1,
-            'name': "T",
+            'name': "T", 'name_norm': "t",
             'interpret': 1
         }])
         self.assertDbEqual(model.TrackMetadata, [
@@ -85,22 +85,22 @@ class TestPersisting(DBTest):
         }])
         self.assertDbEqual(model.Interpret, [{
             'id': 1,
-            'name': "I"
+            'name': "I", 'name_norm': "i"
         }, {
             'id': 2,
-            'name': "I2"
+            'name': "I2", 'name_norm': "i2"
         }])
         self.assertDbEqual(model.Track, [{
             'id': 1,
-            'name': "T",
+            'name': "T", 'name_norm': "t",
             'interpret': 1
         }, {
             'id': 2,
-            'name': "T2",
+            'name': "T2", 'name_norm': "t2",
             'interpret': 1
         }, {
             'id': 3,
-            'name': "T3",
+            'name': "T3", 'name_norm': "t3",
             'interpret': 2
         }])
 
@@ -109,11 +109,11 @@ class TestPersisting(DBTest):
         model.Track.create(name="Track suit", interpret=1)
         self.assertDbEqual(model.Interpret, [{
             'id': 1,
-            'name': "Inter Peter and the Testers"
+            'name': "Inter Peter and the Testers", 'name_norm': "inter peter and the testers"
         }])
         self.assertDbEqual(model.Track, [{
             'id': 1,
-            'name': "Track suit",
+            'name': "Track suit", 'name_norm': "track suit",
             'interpret': 1
         }])
 
@@ -130,11 +130,11 @@ class TestPersisting(DBTest):
         }])
         self.assertDbEqual(model.Interpret, [{
             'id': 1,
-            'name': "Inter Peter and the Testers"
+            'name': "Inter Peter and the Testers", 'name_norm': "inter peter and the testers"
         }])
         self.assertDbEqual(model.Track, [{
             'id': 1,
-            'name': "Track suit",
+            'name': "Track suit", 'name_norm': "track suit",
             'interpret': 1
         }])
 
@@ -142,7 +142,7 @@ class TestPersisting(DBTest):
         model.Interpret.create(name="i")
         self.assertDbEqual(model.Interpret, [{
             'id': 1,
-            'name': "i"
+            'name': "i", 'name_norm': "i"
         }])
         self.assertDbEqual(model.InterpretMetadata, [])
 
@@ -162,7 +162,7 @@ class TestPersisting(DBTest):
         }])
         self.assertDbEqual(model.Interpret, [{
             'id': 1,
-            'name': "i"
+            'name': "i", 'name_norm': "i"
         }])
         self.assertDbEqual(model.InterpretMetadata, [
             {'interpret': 1, 'key': 'm1', 'value': 'v1'},
@@ -175,7 +175,7 @@ class TestPersisting(DBTest):
         model.InterpretMetadata.create(interpret=1, key="m2", value="v2")
         self.assertDbEqual(model.Interpret, [{
             'id': 1,
-            'name': "I"
+            'name': "I", 'name_norm': "i"
         }])
         self.assertDbEqual(model.InterpretMetadata, [
             {'interpret': 1, 'key': 'm1', 'value': 'v1'},
@@ -197,7 +197,7 @@ class TestPersisting(DBTest):
         }])
         self.assertDbEqual(model.Interpret, [{
             'id': 1,
-            'name': "I"
+            'name': "I", 'name_norm': "i"
         }])
         self.assertDbEqual(model.InterpretMetadata, [
             {'interpret': 1, 'key': 'm1', 'value': 'v1'},
@@ -226,7 +226,7 @@ class TestPersisting(DBTest):
         }])
         self.assertDbEqual(model.Interpret, [{
             'id': 1,
-            'name': "I"
+            'name': "I", 'name_norm': "i"
         }])
         self.assertDbEqual(model.InterpretMetadata, [
             {'interpret': 1, 'key': 'm1', 'value': 'v1'},
@@ -234,7 +234,7 @@ class TestPersisting(DBTest):
         ])
         self.assertDbEqual(model.Track, [{
             'id': 1,
-            'name': "T",
+            'name': "T", 'name_norm': "t",
             'interpret': 1
         }])
         self.assertDbEqual(model.TrackMetadata, [
@@ -295,3 +295,28 @@ class TestPersisting(DBTest):
             'synced_at': self.sync_time + datetime.timedelta(hours=1),
             'track': 1
         }])
+
+    def test_unicodeCaseInsensitivity(self):
+        dbwriter = DatabaseWriter(self.db, self.station1)
+        dbwriter.write(self.sync_time, [
+            data.Played(start=self.sync_time, interpret_name="ČECHOMOR", track_name="ŽIZEŇ"),
+            data.Played(start=self.sync_time + datetime.timedelta(minutes=5), interpret_name="Čechomor", track_name="žízeň"),
+        ])
+        self.assertDbEqual(model.Interpret, [{'id': 1, 'name': "ČECHOMOR", 'name_norm': "čechomor"}])
+        self.assertDbEqual(model.Track, [
+            {'id': 1, 'name': "ŽIZEŇ", 'name_norm': "žizeň", 'interpret': 1},
+            {'id': 2, 'name': "žízeň", 'name_norm': "žízeň", 'interpret': 1},
+        ])
+
+    def test_likeWildcardsAreLiteral(self):
+        model.Interpret.create(name="A_B")
+        dbwriter = DatabaseWriter(self.db, self.station1)
+        dbwriter.write(self.sync_time, [
+            data.Played(start=self.sync_time, interpret_name="AXB", track_name="T"),
+            data.Played(start=self.sync_time + datetime.timedelta(minutes=5), interpret_name="100%", track_name="T"),
+        ])
+        self.assertDbEqual(model.Interpret, [
+            {'id': 1, 'name': "A_B", 'name_norm': "a_b"},
+            {'id': 2, 'name': "AXB", 'name_norm': "axb"},
+            {'id': 3, 'name': "100%", 'name_norm': "100%"},
+        ])
