@@ -54,6 +54,7 @@ export interface PlaysSummary {
   stations: number;
   tracks: number;
   first_played: string | null;
+  first_station: Station | null;  // of the first play
   last_played: string | null;
 }
 
