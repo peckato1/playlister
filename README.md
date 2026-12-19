@@ -37,10 +37,17 @@ podman compose exec daemon python -c "import sqlite3; sqlite3.connect('/data/pla
 
 ## Development
 
+With [dekit](https://github.com/pvolok/dekit):
+
 ```sh
-python -m venv .venv
-.venv/bin/pip install -r requirements-dev.txt
-.venv/bin/pytest
-(cd frontend && npm ci)
-mprocs  # daemon, API on :8000 and the frontend dev server
+dekit up      # installs the dependencies, fetches the last 3 days of playlists on the first run, starts everything
+dekit attach  # the TUI with the output of each task
+dekit down
 ```
+
+The frontend with hot reload runs on http://localhost:5173, the API (auto-reload) on http://localhost:8000
+(docs at `/docs`), and the daemon fetches new playlists every 5 minutes into `.dev/playlister.sqlite`.
+Delete that file to start over, or fetch more days with
+`PLAYLISTER_DB_PATH=.dev/playlister.sqlite .venv/bin/python playlister.py --sync-date-start YYYY-MM-DD`.
+
+`dekit start test` runs the Python tests and the frontend lint and type check.

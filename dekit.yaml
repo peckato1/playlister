@@ -1,0 +1,60 @@
+# Local development with dekit (https://github.com/pvolok/dekit)
+#
+#   dekit up        set up, fetch a few days of real playlists on the first run, start everything
+#   dekit attach    watch the output in the TUI
+#   dekit down      stop
+#
+# Frontend with hot reload: http://localhost:5173, API docs: http://localhost:8000/docs
+# The dev database is .dev/playlister.sqlite; delete it to start over.
+
+defaults:
+  env:
+    PLAYLISTER_DB_PATH: .dev/playlister.sqlite
+
+tasks:
+  setup/python:
+    type: job
+    cmd: ["bash", "-c", "mkdir -p .dev && if command -v uv >/dev/null; then
+      { [ -x .venv/bin/python ] || uv venv --python 3.13 .venv; } && uv pip install --python .venv -q -r requirements-dev.txt;
+      else { [ -x .venv/bin/python ] || python3 -m venv .venv; } && .venv/bin/pip install -q -r requirements-dev.txt; fi"]
+
+  # npm ci never changes package-lock.json; skipped when node_modules is newer than the lock file
+  setup/frontend:
+    type: job
+    cwd: frontend
+    cmd: ["bash", "-c", "[ node_modules/.package-lock.json -nt package-lock.json ] || exec npm ci --no-audit --no-fund"]
+
+  # real playlists of the last 3 days, only when the database does not exist yet
+  seed:
+    type: job
+    deps: [setup/python]
+    cmd: ["bash", "-c", "if [ -e \"$PLAYLISTER_DB_PATH\" ]; then echo 'Database exists, not seeding'; exit 0; fi;
+      exec .venv/bin/python playlister.py --log-level warning --sync-date-start \"$(date -d '-3 days' +%F)\""]
+
+  daemon:
+    deps: [seed]
+    cmd: [".venv/bin/python", "playlister.py", "--log-level", "debug"]
+    ready: {log: "Initialized loader"}  # the schema is migrated by then
+    autostart: true
+    autorestart: on-failure
+
+  api:
+    deps: [daemon]
+    cmd: [".venv/bin/uvicorn", "--reload", "--reload-dir", "playlister", "--factory", "playlister.api:create_app", "--port", "8000"]
+    ready: {http: "http://localhost:8000/api/v1/stations?limit=1"}
+    autostart: true
+    autorestart: on-failure
+
+  frontend:
+    deps: [setup/frontend, api]
+    cwd: frontend
+    cmd: ["npm", "run", "dev", "--", "--port", "5173", "--strictPort"]
+    ready: {tcp: 5173}
+    autostart: true
+    autorestart: on-failure
+
+  # dekit start test
+  test:
+    type: job
+    deps: [setup/python, setup/frontend]
+    cmd: ["bash", "-c", ".venv/bin/pytest && cd frontend && npm run lint && npx tsc -b"]
