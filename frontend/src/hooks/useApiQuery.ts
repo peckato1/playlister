@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { axios, DEFAULT_PAGE_SIZE } from '../config'
 import dayjs from 'dayjs'
@@ -135,14 +135,21 @@ export function useApiQuery(props: ApiQueryProps) {
     placeholderData: previousData => previousData,
   })
 
-  // prefetch next page
-  if (isPaginationEnabled) {
-    const nextPageQueryParams = constructQueryParams({
-      pagination: nextPage(pagination),
-      columnFilters,
-      sortingState,
-      queryParams:props.params,
-    })
+  // prefetch next page; serialized so that the effect runs only when the parameters change
+  const lastPage: number | undefined = query.data?.pagination?.last_page
+  const hasNextPage = isPaginationEnabled && lastPage !== undefined && pagination.pageIndex + 1 < lastPage
+  const nextPageQueryParamsKey = hasNextPage ? JSON.stringify(constructQueryParams({
+    pagination: nextPage(pagination),
+    columnFilters,
+    sortingState,
+    queryParams: props.params,
+  })) : undefined
+
+  useEffect(() => {
+    if (nextPageQueryParamsKey === undefined) {
+      return
+    }
+    const nextPageQueryParams: QueryParams = JSON.parse(nextPageQueryParamsKey)
     queryClient.prefetchQuery({
       queryKey: constructQueryKey(props.resource, nextPageQueryParams),
       queryFn: ({ signal }) => fetchApi({
@@ -151,7 +158,7 @@ export function useApiQuery(props: ApiQueryProps) {
         queryParams: nextPageQueryParams,
       }),
     })
-  }
+  }, [queryClient, props.resource, nextPageQueryParamsKey])
 
   return {
     query: query,
