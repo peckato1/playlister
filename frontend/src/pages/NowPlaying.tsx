@@ -7,6 +7,7 @@ import Typography from '@mui/material/Typography';
 import Loading from '../components/Loading';
 import Page from '../components/layout/Page';
 import PageHeader from '../components/layout/PageHeader';
+import QuickStats from '../components/QuickStats';
 import StationCard from '../components/StationCard';
 import { useApi } from '../hooks/useApi';
 import { StationNow } from '../model';
@@ -45,6 +46,8 @@ export default function NowPlaying() {
           />
         }
       />
+
+      <QuickStats />
 
       {now.isLoading && <Loading />}
       {now.isError && <Typography color="text.secondary">Could not load what is playing, retrying.</Typography>}

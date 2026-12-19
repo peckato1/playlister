@@ -1,3 +1,4 @@
+import { ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
 import Skeleton from '@mui/material/Skeleton';
@@ -5,8 +6,9 @@ import Typography from '@mui/material/Typography';
 
 interface Tile {
   label: string;
-  value?: string | number;  // undefined while loading
-  small?: boolean;  // for longer values such as dates
+  value?: ReactNode;  // undefined while loading
+  small?: boolean;  // for longer values such as dates or names
+  caption?: ReactNode;  // below the value
 }
 
 /** A row of headline numbers */
@@ -19,6 +21,7 @@ export default function StatTiles({ tiles }: { tiles: Tile[] }) {
           <Typography sx={{ fontSize: tile.small ? 20 : 28, lineHeight: '34px', fontWeight: 600 }}>
             {tile.value === undefined ? <Skeleton width="60%" /> : typeof tile.value === 'number' ? tile.value.toLocaleString() : tile.value}
           </Typography>
+          {tile.caption && <Typography variant="body2" color="text.secondary">{tile.caption}</Typography>}
         </Paper>
       ))}
     </Box>
