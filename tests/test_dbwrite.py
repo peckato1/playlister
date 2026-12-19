@@ -1,4 +1,5 @@
 import datetime
+import unittest.mock
 
 import playlister.model as model
 import playlister.daemon.data as data
@@ -320,3 +321,20 @@ class TestPersisting(DBTest):
             {'id': 2, 'name': "AXB", 'name_norm': "axb"},
             {'id': 3, 'name': "100%", 'name_norm': "100%"},
         ])
+
+    def test_knownEntriesAreSkipped(self):
+        entries = [
+            data.Played(start=self.sync_time, interpret_name="Čechomor", track_name="T"),
+            data.Played(start=self.sync_time + datetime.timedelta(minutes=5), interpret_name="I", track_name="T"),
+        ]
+        dbwriter = DatabaseWriter(self.db, self.station1)
+        dbwriter.write(self.sync_time, entries)
+
+        new = data.Played(start=self.sync_time + datetime.timedelta(minutes=10), interpret_name="I", track_name="T")
+        with unittest.mock.patch.object(DatabaseWriter, '_persist_entry') as persist:
+            dbwriter.write(self.sync_time, [
+                data.Played(start=self.sync_time.astimezone(datetime.UTC), interpret_name="ČECHOMOR", track_name="t"),
+                entries[1],
+                new,
+            ])
+        persist.assert_called_once_with(new, self.sync_time)

@@ -25,8 +25,30 @@ class DatabaseWriter:
 
     def write(self, sync_time: datetime.datetime, tracks):
         with self.db.atomic():
-            for entry in tracks:
+            known = self._known_entries(tracks)
+            new = [e for e in tracks if self._entry_key(e) not in known]
+            logger.debug(f'{len(new)} of {len(tracks)} entries are new for {self.station.name}')
+
+            for entry in new:
                 self._persist_entry(entry, sync_time)
+
+    @staticmethod
+    def _entry_key(entry):
+        return entry.start, model.normalize_name(entry.interpret_name), model.normalize_name(entry.track_name)
+
+    def _known_entries(self, tracks) -> set:
+        """Keys of the entries that are already stored, the loaders fetch whole days repeatedly"""
+        if not tracks:
+            return set()
+
+        query = (model.TrackPlayed
+                 .select(model.TrackPlayed.start, model.Interpret.name_norm, model.Track.name_norm)
+                 .join(model.Track)
+                 .join(model.Interpret)
+                 .where(model.TrackPlayed.station == self.station,
+                        model.TrackPlayed.start.between(min(e.start for e in tracks), max(e.start for e in tracks)))
+                 .tuples())
+        return set(query)
 
     def _persist_entry(self, entry, sync_time):
         interpret = self._find_interpret(entry.interpret_name, meta=entry.interpret_meta)
