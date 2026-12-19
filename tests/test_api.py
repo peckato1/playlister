@@ -106,6 +106,38 @@ class TestApi(unittest.TestCase):
         self.assertEqual(self.played_ids(query='interpret~=%'), [])
         self.assertEqual([e['id'] for e in self.get('/api/v1/interprets', query='interpret~=ČECH')['data']], [1])
 
+    def test_search(self):
+        def search(q, **params):
+            res = self.get('/api/v1/search', q=q, **params)
+            return ([(e['interpret']['name'], e['plays']) for e in res['interprets']],
+                    [(e['track']['name'], e['plays']) for e in res['tracks']])
+
+        self.assertEqual(search('čech'), ([('ČECHOMOR', 2)], [('Proměny', 2)]))  # track by its interpret's name
+        self.assertEqual(search('ČECHOMOR proměny'), ([], [('Proměny', 2)]))
+        self.assertEqual(search('prom'), ([], [('Proměny', 2)]))
+        self.assertEqual(search('_'), ([('A_B', 1)], [('X', 1)]))
+        self.assertEqual(search('%'), ([], []))
+        self.assertEqual(search('o', limit=1), ([('ČECHOMOR', 2)], [('Proměny', 2)]))
+        self.get('/api/v1/search', 422, q='')
+
+    def test_searchRanking(self):
+        db = playlister.db.open_database(self.path)
+        with db:
+            station = model.Station.get_by_id(1)
+            DatabaseWriter(db, station).write(T0, [
+                data.Played(start=T0 + datetime.timedelta(minutes=i), interpret_name='Moře', track_name='Bouřka')
+                for i in range(10, 15)
+            ] + [data.Played(start=T0 + datetime.timedelta(minutes=20), interpret_name='Nemoře', track_name='Moře')])
+
+        res = self.get('/api/v1/search', q='moře')
+        self.assertEqual([e['interpret']['name'] for e in res['interprets']], ['Moře', 'Nemoře'])  # exact match first
+        self.assertEqual([e['track']['name'] for e in res['tracks']], ['Moře', 'Bouřka'])
+        res = self.get('/api/v1/search', q='mo')
+        self.assertEqual([e['interpret']['name'] for e in res['interprets']], ['Moře', 'ČECHOMOR', 'Nemoře'])  # prefix first
+        self.assertEqual([e['track']['name'] for e in res['tracks']], ['Moře', 'Bouřka', 'Proměny'])
+        res = self.get('/api/v1/search', q='ř')
+        self.assertEqual([e['interpret']['name'] for e in res['interprets']], ['Moře', 'Nemoře'])  # then most played
+
     def test_invalidQuery(self):
         self.get('/api/v1/played', 400, query='interpret')
         self.get('/api/v1/played', 400, query='foo~=x')

@@ -111,6 +111,25 @@ def plays_by_month(query, station: int | None) -> list[apimodel.MonthPlays]:
     return res
 
 
+SEARCH_CANDIDATES = 50  # matches ranked by name, of which the most played are returned
+
+
+def search_candidates(query, name_norm, needle: str):
+    """Rows whose name equals the needle, then those starting with it, then the shortest names"""
+    rank = peewee.Case(None, [(name_norm == needle, 0),
+                              (grammars.pw_like(name_norm, f'{grammars.escape_like(needle)}%'), 1)], 2)
+    return list(query.order_by(rank, peewee.fn.LENGTH(name_norm), name_norm).limit(SEARCH_CANDIDATES))
+
+
+def plays_of(column, ids: list[int]) -> dict[int, int]:
+    query = (m.TrackPlayed
+             .select(column, peewee.fn.COUNT(m.TrackPlayed.start))
+             .join(m.Track)
+             .where(column.in_(ids))
+             .group_by(column))
+    return dict(query.tuples())
+
+
 Pagination = typing.Annotated[PaginationQ, fastapi.Depends(PaginationQ)]
 Stats = typing.Annotated[StatsQ, fastapi.Depends(StatsQ)]
 SearchSortPlayed = search_sort("interpret", "track", "station", "start", "synced")
@@ -166,6 +185,45 @@ def top_interprets(stats: Stats) -> list[apimodel.InterpretPlays]:
                   .limit(stats.limit))
     return [apimodel.InterpretPlays(interpret=apimodel.Interpret.model_validate(row.track.interpret, from_attributes=True),
                                    plays=row.plays) for row in query]
+
+
+@router.get("/search")
+def search(q: typing.Annotated[str, fastapi.Query(min_length=1, max_length=200)],
+           limit: typing.Annotated[int, fastapi.Query(ge=1, le=50)] = 5) -> apimodel.SearchResult:
+    """Interprets and tracks containing the text, the best matches and then the most played first.
+
+    Tracks also match the interpret's name followed by the track's name, e.g. "chinaski každý".
+    """
+    needle = m.normalize_name(q)
+    contains = f'%{grammars.escape_like(needle)}%'
+
+    def best(rows, rank_of, plays):
+        return sorted(rows, key=lambda r: (rank_of(r), -plays.get(r.id, 0), len(r.name_norm), r.name_norm))[:limit]
+
+    def rank_of(name_norm):
+        return 0 if name_norm == needle else 1 if name_norm.startswith(needle) else 2
+
+    interprets = search_candidates(m.Interpret.select().where(grammars.pw_like(m.Interpret.name_norm, contains)),
+                                   m.Interpret.name_norm, needle)
+    interpret_plays = plays_of(m.Track.interpret, [i.id for i in interprets])
+
+    full_name = m.Interpret.name_norm.concat(' ').concat(m.Track.name_norm)
+    tracks = search_candidates(m.Track
+                               .select(m.Track, m.Interpret)
+                               .join(m.Interpret)
+                               .where(grammars.pw_like(m.Track.name_norm, contains)
+                                      | grammars.pw_like(full_name, contains)),
+                               m.Track.name_norm, needle)
+    track_plays = plays_of(m.Track.id, [t.id for t in tracks])
+
+    return apimodel.SearchResult(
+        interprets=[apimodel.InterpretPlays(interpret=apimodel.Interpret.model_validate(i, from_attributes=True),
+                                            plays=interpret_plays.get(i.id, 0))
+                    for i in best(interprets, lambda i: rank_of(i.name_norm), interpret_plays)],
+        tracks=[apimodel.TrackPlays(track=apimodel.Track.model_validate(t, from_attributes=True),
+                                    plays=track_plays.get(t.id, 0))
+                for t in best(tracks, lambda t: rank_of(t.name_norm), track_plays)],
+    )
 
 
 @router.get("/played")

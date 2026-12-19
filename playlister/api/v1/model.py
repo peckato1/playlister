@@ -44,6 +44,11 @@ class InterpretPlays(pydantic.BaseModel):
     plays: int
 
 
+class SearchResult(pydantic.BaseModel):
+    interprets: list[InterpretPlays]
+    tracks: list[TrackPlays]
+
+
 class MonthPlays(pydantic.BaseModel):
     month: str  # YYYY-MM
     plays: int

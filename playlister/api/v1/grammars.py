@@ -37,8 +37,16 @@ def pw_contains(pw_field, value: str):
         pw_field = pw_field.model.name_norm
         value = m.normalize_name(value)
 
-    escaped = value.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
-    return peewee.NodeList((pw_field, peewee.SQL('LIKE'), peewee.Value(f"%{escaped}%"), peewee.SQL("ESCAPE '\\'")),
+    return pw_like(pw_field, f"%{escape_like(value)}%")
+
+
+def escape_like(value: str) -> str:
+    """Escapes the wildcards of LIKE, for patterns used with pw_like()"""
+    return value.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
+
+
+def pw_like(pw_field, pattern: str):
+    return peewee.NodeList((pw_field, peewee.SQL('LIKE'), peewee.Value(pattern), peewee.SQL("ESCAPE '\\'")),
                            parens=True)
 
 
