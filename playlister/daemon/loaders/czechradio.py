@@ -34,12 +34,16 @@ class CzechRadioLoader(Loader):
             except requests.exceptions.RequestException as e:
                 raise Loader.LoaderException(f'Failed to fetch data from {url}') from e
 
-            for e in r.json()['data']:
-                entries.append(Played(
-                    start=datetime.datetime.fromisoformat(e['since']),
-                    interpret_name=e['interpret'],
-                    track_name=e['track'],
-                    interpret_meta=dict(czechradio_id=e['interpret_id']),
-                    track_meta=dict(czechradio_id=e['track_id'])))
+            try:
+                for e in r.json()['data']:
+                    entries.append(Played(
+                        start=datetime.datetime.fromisoformat(e['since']),
+                        interpret_name=e['interpret'],
+                        track_name=e['track'],
+                        interpret_meta=dict(czechradio_id=e['interpret_id']),
+                        track_meta=dict(czechradio_id=e['track_id'])))
+            except (ValueError, KeyError, TypeError) as e:
+                # e.g. an empty body for stations without a playlist
+                raise Loader.LoaderException(f'Invalid response from {url}') from e
 
         return entries

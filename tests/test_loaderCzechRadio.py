@@ -115,3 +115,19 @@ class TestLoaderCzechRadio(unittest.TestCase):
         self.assertEqual(mock_get.call_args_list, [
             unittest.mock.call('https://api.rozhlas.cz/data/v2/playlist/day/2025/02/07/radiozurnal.json', timeout=30)
             ])
+
+    def test_invalidResponse(self):
+        class EmptyResponse:
+            def raise_for_status(self):
+                pass
+
+            def json(self):
+                return json.loads('')
+
+        loader = loaders.Loader.create('CzechRadioLoader',
+                                       station=self.StationMock(1, 'webik'),
+                                       interval=None,
+                                       stationname='webik')
+        with unittest.mock.patch('requests.get', return_value=EmptyResponse()):
+            with self.assertRaisesRegex(loaders.Loader.LoaderException, 'Invalid response'):
+                loader.fetch(datetime.date(2026, 12, 19), fetch_yesterday=False)
