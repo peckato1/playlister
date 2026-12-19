@@ -1,6 +1,7 @@
 import datetime
 import fastapi
 import math
+import peewee
 import typing
 
 import playlister.model as m
@@ -56,7 +57,34 @@ def search_sort(*fields: str):
     return typing.Annotated[SearchSortQ, fastapi.Depends(SearchSortQ)]
 
 
+class StatsQ:
+    """Filters of the statistics endpoints"""
+
+    def __init__(self,
+                 since: datetime.datetime | None = None,
+                 until: datetime.datetime | None = None,
+                 station: int | None = None,
+                 limit: typing.Annotated[int, fastapi.Query(ge=1, le=500)] = 50):
+        for name, value in (('since', since), ('until', until)):
+            if value is not None and value.tzinfo is None:
+                raise fastapi.HTTPException(status_code=400, detail=f"'{name}' must include a timezone")
+        self.since = since
+        self.until = until
+        self.station = station
+        self.limit = limit
+
+    def __call__(self, query):
+        if self.since is not None:
+            query = query.where(m.TrackPlayed.start >= self.since)
+        if self.until is not None:
+            query = query.where(m.TrackPlayed.start < self.until)
+        if self.station is not None:
+            query = query.where(m.TrackPlayed.station == self.station)
+        return query
+
+
 Pagination = typing.Annotated[PaginationQ, fastapi.Depends(PaginationQ)]
+Stats = typing.Annotated[StatsQ, fastapi.Depends(StatsQ)]
 SearchSortPlayed = search_sort("interpret", "track", "station", "start", "synced")
 SearchSortStation = search_sort("station")
 SearchSortInterpret = search_sort("interpret")
@@ -81,6 +109,35 @@ def health(request: fastapi.Request, response: fastapi.Response) -> apimodel.Hea
     if not ok:
         response.status_code = 503
     return apimodel.Health(ok=ok, max_age_seconds=int(max_age.total_seconds()), stations=stations)
+
+
+@router.get("/stats/top-tracks")
+def top_tracks(stats: Stats, interpret: int | None = None) -> list[apimodel.TrackPlays]:
+    plays = peewee.fn.COUNT(m.TrackPlayed.start).alias('plays')
+    query = stats(m.TrackPlayed
+                  .select(m.Track, m.Interpret, plays)
+                  .join(m.Track)
+                  .join(m.Interpret)
+                  .group_by(m.Track.id)
+                  .order_by(plays.desc(), m.Track.name_norm)
+                  .limit(stats.limit))
+    if interpret is not None:
+        query = query.where(m.Track.interpret == interpret)
+    return [apimodel.TrackPlays.model_validate(row, from_attributes=True) for row in query]
+
+
+@router.get("/stats/top-interprets")
+def top_interprets(stats: Stats) -> list[apimodel.InterpretPlays]:
+    plays = peewee.fn.COUNT(m.TrackPlayed.start).alias('plays')
+    query = stats(m.TrackPlayed
+                  .select(m.Interpret, plays)
+                  .join(m.Track)
+                  .join(m.Interpret)
+                  .group_by(m.Interpret.id)
+                  .order_by(plays.desc(), m.Interpret.name_norm)
+                  .limit(stats.limit))
+    return [apimodel.InterpretPlays(interpret=apimodel.Interpret.model_validate(row.track.interpret, from_attributes=True),
+                                   plays=row.plays) for row in query]
 
 
 @router.get("/played")

@@ -32,6 +32,16 @@ class TrackPlayed(pydantic.BaseModel):
     track: Track
 
 
+class TrackPlays(pydantic.BaseModel):
+    track: Track
+    plays: int
+
+
+class InterpretPlays(pydantic.BaseModel):
+    interpret: Interpret
+    plays: int
+
+
 class StationStatus(pydantic.BaseModel):
     id: int
     name: str

@@ -115,6 +115,30 @@ class TestApi(unittest.TestCase):
         self.get('/api/v1/stations', 400, query='track~=x')  # not joined in this endpoint
         self.get('/api/v1/interprets', 400, sort='+track')
 
+    def test_topTracks(self):
+        def top(**params):
+            return [(e['track']['id'], e['plays']) for e in self.get('/api/v1/stats/top-tracks', **params)]
+
+        self.assertEqual(self.get('/api/v1/stats/top-tracks', limit=1), [{
+            'track': {'id': 1, 'name': 'Proměny', 'interpret': {'id': 1, 'name': 'ČECHOMOR'}},
+            'plays': 2,
+        }])
+        self.assertEqual(top(), [(1, 2), (2, 1)])
+        self.assertEqual(top(station=1), [(1, 1), (2, 1)])
+        self.assertEqual(top(interpret=2), [(2, 1)])
+        self.assertEqual(top(since='2025-02-06T12:30:00Z'), [(1, 1)])
+        self.assertEqual(top(until='2025-02-06T13:00:00+01:00'), [])
+        self.assertEqual(top(until='2025-02-06T12:05:00Z'), [(1, 1)])
+        self.get('/api/v1/stats/top-tracks', 400, since='2025-02-06T12:30:00')
+        self.get('/api/v1/stats/top-tracks', 422, limit=0)
+
+    def test_topInterprets(self):
+        self.assertEqual(self.get('/api/v1/stats/top-interprets'), [
+            {'interpret': {'id': 1, 'name': 'ČECHOMOR'}, 'plays': 2},
+            {'interpret': {'id': 2, 'name': 'A_B'}, 'plays': 1},
+        ])
+        self.assertEqual([e['plays'] for e in self.get('/api/v1/stats/top-interprets', station=2)], [1])
+
     def test_health(self):
         res = self.get('/api/v1/health', 503)
         self.assertEqual(res['ok'], False)
