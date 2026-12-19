@@ -1,22 +1,33 @@
-import { useParams, Outlet } from 'react-router';
-import Loading from '../components/Loading';
-import { useApiQuery } from '../hooks/useApiQuery';
-import NavTabs from '../components/NavTabs';
-import TitleAndServiceLinks from '../components/TitleAndServiceLinks';
+import { useParams } from 'react-router';
+import MusicServiceLinks from '../components/MusicServiceLinks';
+import PlaysPerMonth from '../components/PlaysByMonthChart';
+import PlaysTable from '../components/PlaysTable';
+import StatTiles from '../components/StatTiles';
+import TopTracksOfInterpret from '../components/TopTracksOfInterpret';
+import { summaryTiles } from '../components/summaryTiles';
+import Page from '../components/layout/Page';
+import PageHeader from '../components/layout/PageHeader';
+import { useApi } from '../hooks/useApi';
+import { Interpret, PlaysSummary } from '../model';
 
-export default function Page() {
-  const { interpretId } = useParams();
-  const apiQuery = useApiQuery({ resource: `interprets/${interpretId}`, pagination: false });
-
-  if (apiQuery.query.isLoading) return <Loading />
+export default function InterpretPage() {
+  const { interpretId } = useParams()
+  const interpret = useApi<Interpret>(`/interprets/${interpretId}`)
+  const summary = useApi<PlaysSummary>(`/interprets/${interpretId}/summary`)
+  const s = summary.data
 
   return (
-    <>
-      <TitleAndServiceLinks interpret={apiQuery.query.data.name} />
-
-      <NavTabs tabs={[{ label: 'Last played', href: '.' }, { label: 'Track list', href: 'tracks' }, { label: 'Statistics', href: 'stats' }]} />
-
-      <Outlet/>
-    </>
-  );
+    <Page>
+      <PageHeader
+        kind="Interpret"
+        title={interpret.data?.name ?? ' '}
+        meta={s && `${s.tracks} ${s.tracks === 1 ? 'track' : 'tracks'} played on ${s.stations} ${s.stations === 1 ? 'station' : 'stations'}`}
+        actions={interpret.data && <MusicServiceLinks interpret={interpret.data.name} />}
+      />
+      <StatTiles tiles={summaryTiles(s, 'tracks')} />
+      <PlaysPerMonth resource={`/interprets/${interpretId}/plays-by-month`} />
+      <TopTracksOfInterpret interpretId={interpretId!} tracks={s?.tracks} />
+      <PlaysTable resource={`/interprets/${interpretId}/played`} showTrack />
+    </Page>
+  )
 }
