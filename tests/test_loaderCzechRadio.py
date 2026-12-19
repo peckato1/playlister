@@ -116,6 +116,36 @@ class TestLoaderCzechRadio(unittest.TestCase):
             unittest.mock.call('https://api.rozhlas.cz/data/v2/playlist/day/2025/02/07/radiozurnal.json', timeout=30)
             ])
 
+    def now(self, response: str):
+        class Response:
+            def raise_for_status(self):
+                pass
+
+            def json(self):
+                return json.loads(response)
+
+        loader = loaders.Loader.create('CzechRadioLoader', station=self.StationMock(1, 'radiozurnal'),
+                                       interval=None, stationname='radiozurnal')
+        with unittest.mock.patch('requests.get', return_value=Response()) as mock_get:
+            res = loader.now()
+        mock_get.assert_called_once_with('https://api.rozhlas.cz/data/v2/playlist/now/radiozurnal.json', timeout=5)
+        return res
+
+    def test_now(self):
+        cet = datetime.timezone(datetime.timedelta(hours=1))
+        self.assertEqual(self.now('''{"timestamp": "2026-12-19T17:15:02+01:00", "data": {
+            "station": "radiozurnal", "status": "onair", "since": "2026-12-19T17:11:40+01:00", "id": 1,
+            "interpret": "M-PEOPLE", "interpret_id": 2, "track": "SEARCH FOR THE HERO", "track_id": 3}}'''),
+            data.NowPlaying(since=datetime.datetime(2026, 12, 19, 17, 11, 40, tzinfo=cet),
+                            updated_at=datetime.datetime(2026, 12, 19, 17, 15, 2, tzinfo=cet),
+                            track_name='SEARCH FOR THE HERO', interpret_name='M-PEOPLE'))
+        self.assertEqual(self.now('''{"timestamp": "2026-12-19T17:32:13+01:00", "data": {
+            "station": "radiozurnal", "status": "quiet", "since": "2026-12-19T17:32:02+01:00"}}'''),
+            data.NowPlaying(since=datetime.datetime(2026, 12, 19, 17, 32, 2, tzinfo=cet),
+                            updated_at=datetime.datetime(2026, 12, 19, 17, 32, 13, tzinfo=cet)))
+        with self.assertRaisesRegex(loaders.Loader.LoaderException, 'Invalid response'):
+            self.now('{"data": {"status": "onair"}}')
+
     def test_invalidResponse(self):
         class EmptyResponse:
             def raise_for_status(self):

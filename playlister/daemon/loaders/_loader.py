@@ -3,7 +3,7 @@ import datetime
 from loguru import logger
 import peewee
 
-from playlister.daemon.data import Played
+from playlister.daemon.data import NowPlaying, Played
 from playlister.daemon.persist import DatabaseWriter
 from playlister import model
 
@@ -27,6 +27,10 @@ class Loader(metaclass=abc.ABCMeta):
         raise ValueError(f"No Loader subclass with name '{cls_name}'")
 
     def fetch(self, day: datetime.date, fetch_yesterday: bool) -> list[Played]:
+        raise NotImplementedError()
+
+    def now(self) -> NowPlaying:
+        """What is on air right now"""
         raise NotImplementedError()
 
     def today(self) -> datetime.date:
