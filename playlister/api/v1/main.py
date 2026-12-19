@@ -288,6 +288,30 @@ def stats_summary(period: Period) -> apimodel.PlaysSummary:
     return plays_summary(period(m.TrackPlayed.select()))
 
 
+@router.get("/stats/trending")
+def trending(stats: Stats) -> list[apimodel.TrendingTrack]:
+    """Tracks played more in the period than in the period of the same length before it, the biggest rise first;
+    'since' is required, 'until' is now by default"""
+    if stats.since is None:
+        raise fastapi.HTTPException(status_code=400, detail="'since' is required")
+    until = stats.until or datetime.datetime.now(datetime.UTC)
+    in_period = m.TrackPlayed.start >= stats.since
+    plays = peewee.fn.SUM(peewee.Case(None, [(in_period, 1)], 0))
+    previous = peewee.fn.SUM(peewee.Case(None, [(in_period, 0)], 1))
+    query = (m.TrackPlayed
+             .select(m.Track, m.Interpret, plays.alias('plays'), previous.alias('previous_plays'))
+             .join(m.Track)
+             .join(m.Interpret)
+             .where(m.TrackPlayed.start >= stats.since - (until - stats.since), m.TrackPlayed.start < until)
+             .group_by(m.Track.id)
+             .having(plays > previous)
+             .order_by((plays - previous).desc(), plays.desc(), m.Track.name_norm)
+             .limit(stats.limit))
+    if stats.station is not None:
+        query = query.where(m.TrackPlayed.station == stats.station)
+    return [apimodel.TrendingTrack.model_validate(row, from_attributes=True) for row in query]
+
+
 @router.get("/stats/new-tracks")
 def new_tracks(pagination: Pagination, period: Period) -> apimodel.PaginatedResponse[apimodel.TrackPlays]:
     """Tracks first played in the period, of all stations or on one, the most played first; 'since' is required.

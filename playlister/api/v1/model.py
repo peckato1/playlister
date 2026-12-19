@@ -39,6 +39,12 @@ class TrackPlays(pydantic.BaseModel):
     plays: int
 
 
+class TrendingTrack(pydantic.BaseModel):
+    track: Track
+    plays: int
+    previous_plays: int  # in the period of the same length before
+
+
 class InterpretPlays(pydantic.BaseModel):
     interpret: Interpret
     plays: int

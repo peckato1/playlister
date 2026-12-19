@@ -263,6 +263,19 @@ class TestApi(unittest.TestCase):
             'plays': 0, 'stations': 0, 'tracks': 0, 'first_played': None, 'first_station': None, 'last_played': None,
         })
 
+    def test_trending(self):
+        def trending(**params):
+            return [(e['track']['id'], e['plays'], e['previous_plays']) for e in self.get('/api/v1/stats/trending', **params)]
+
+        # the plays: track 1 at 12:00 (station 1) and 13:00 (station 2), track 2 at 12:05 (station 1)
+        self.assertEqual(trending(since='2025-02-06T11:00:00Z', until='2025-02-06T14:00:00Z'), [(1, 2, 0), (2, 1, 0)])
+        self.assertEqual(trending(since='2025-02-06T11:00:00Z', until='2025-02-06T14:00:00Z', limit=1), [(1, 2, 0)])
+        # track 1 once before and once in the period: no rise
+        self.assertEqual(trending(since='2025-02-06T12:03:00Z', until='2025-02-06T13:30:00Z'), [(2, 1, 0)])
+        self.assertEqual(trending(since='2025-02-06T12:03:00Z', until='2025-02-06T13:30:00Z', station=2), [(1, 1, 0)])
+        self.assertEqual(trending(since='2025-02-06T12:30:00Z', until='2025-02-06T13:30:00Z'), [])
+        self.get('/api/v1/stats/trending', 400)
+
     def test_newTracks(self):
         def new(**params):
             res = self.get('/api/v1/stats/new-tracks', **params)
