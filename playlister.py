@@ -6,6 +6,7 @@ import sys
 
 import playlister
 import playlister.db
+import playlister.stations
 
 
 def parse_date(date_str):
@@ -41,6 +42,7 @@ if __name__ == '__main__':
 
     db = playlister.db.open_database(param(args.db_path, 'PLAYLISTER_DB_PATH'))
     playlister.db.create_schema(db)
+    playlister.stations.sync_stations(db)
 
     daemon = playlister.PlaylisterDaemon(db)
 
