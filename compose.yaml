@@ -41,8 +41,9 @@ services:
       PLAYLISTER_HEALTH_MAX_AGE: ${PLAYLISTER_HEALTH_MAX_AGE:-1800}
       PLAYLISTER_NOW_TTL: ${PLAYLISTER_NOW_TTL:-15}
     healthcheck:
-      # fails also when the daemon does not fetch, see /api/v1/health for details
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
+      # fails also when the daemon does not fetch, see /api/v1/health for details.
+      # No spaces inside the arguments: some tools, e.g. Dockhand, split them on the way to Podman.
+      test: ["CMD", "python", "-c", "__import__('urllib.request').request.urlopen('http://127.0.0.1:8000/api/v1/health',timeout=5)"]
       interval: 1m
       timeout: 5s
       start_period: 3m
