@@ -39,6 +39,12 @@ export interface TrackPlays {
   plays: number;
 }
 
+export interface TrendingTrack {
+  track: Track;
+  plays: number;
+  previous_plays: number;  // in the period of the same length before
+}
+
 export interface InterpretPlays {
   interpret: Interpret;
   plays: number;

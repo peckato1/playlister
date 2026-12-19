@@ -16,7 +16,7 @@ import Loading from './Loading';
 import TrackName from './TrackName';
 import Section from './layout/Section';
 import { useApi } from '../hooks/useApi';
-import { InterpretPlays, Paginated, TrackPlays } from '../model';
+import { InterpretPlays, Paginated, TrackPlays, TrendingTrack } from '../model';
 import { Period, PERIODS, sinceOf } from '../period';
 
 const LIMIT = 50
@@ -35,6 +35,7 @@ interface Row {
   key: number;
   name: React.ReactNode;
   plays: number;
+  extra?: React.ReactNode;  // in the last column
 }
 
 interface TopTableProps {
@@ -42,12 +43,13 @@ interface TopTableProps {
   title: string;
   column?: string;  // heading of the names, by default the title without its plural
   subtitle?: React.ReactNode;
+  extraColumn?: string;  // heading of the last column, if the rows have it
   empty?: string;
   rows?: Row[];
   isLoading: boolean;
 }
 
-function TopTable({ id, title, column, subtitle, empty = 'Nothing played in this period.', rows, isLoading }: TopTableProps) {
+function TopTable({ id, title, column, subtitle, extraColumn, empty = 'Nothing played in this period.', rows, isLoading }: TopTableProps) {
   const [expanded, setExpanded] = useState(false)
   const shown = expanded ? rows : rows?.slice(0, SHORT)
 
@@ -64,6 +66,7 @@ function TopTable({ id, title, column, subtitle, empty = 'Nothing played in this
                   <TableCell align="right" sx={{ width: '3em' }}>#</TableCell>
                   <TableCell>{column ?? title.replace(/s$/, '')}</TableCell>
                   <TableCell align="right" sx={{ width: '5em' }}>Plays</TableCell>
+                  {extraColumn && <TableCell align="right" sx={{ width: '5em' }}>{extraColumn}</TableCell>}
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -72,6 +75,7 @@ function TopTable({ id, title, column, subtitle, empty = 'Nothing played in this
                     <TableCell align="right" sx={{ color: 'text.secondary' }}>{i + 1}</TableCell>
                     <TableCell>{row.name}</TableCell>
                     <TableCell align="right">{row.plays.toLocaleString()}</TableCell>
+                    {extraColumn && <TableCell align="right" sx={{ color: 'text.secondary' }}>{row.extra}</TableCell>}
                   </TableRow>
                 ))}
               </TableBody>
@@ -97,6 +101,7 @@ export default function TopLists({ period, station }: { period: Period, station?
   // of all time every track is new
   const newTracks = useApi<Paginated<TrackPlays>>('/stats/new-tracks', params, { keepPrevious: true, enabled: params.since !== undefined })
   const newTotal = newTracks.data?.pagination.total
+  const trending = useApi<TrendingTrack[]>('/stats/trending', params, { keepPrevious: true, enabled: params.since !== undefined })
 
   // a link to the new tracks, e.g. from the home page, scrolls to them once they are there
   const { hash } = useLocation()
@@ -106,7 +111,7 @@ export default function TopLists({ period, station }: { period: Period, station?
   }, [hash, newLoaded])
 
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '7fr 5fr' }, gap: 2, alignItems: 'start' }}>
+    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2, alignItems: 'start' }}>
       <TopTable
         title="Tracks"
         isLoading={tracks.isLoading}
@@ -120,7 +125,6 @@ export default function TopLists({ period, station }: { period: Period, station?
           name: <Box component="span" sx={{ fontWeight: 600 }}><Link to={`/interprets/${e.interpret.id}`}>{e.interpret.name}</Link></Box>,
         }))}
       />
-      {/* in the wide column under the tracks */}
       {params.since !== undefined && (
         <TopTable
           id="new-tracks"
@@ -131,6 +135,20 @@ export default function TopLists({ period, station }: { period: Period, station?
           empty="No new tracks in this period."
           isLoading={newTracks.isLoading}
           rows={newTracks.data?.data.map(e => ({ key: e.track.id, plays: e.plays, name: <TrackName track={e.track} interpret={e.track.interpret} /> }))}
+        />
+      )}
+      {params.since !== undefined && (
+        <TopTable
+          title="Trending"
+          column="Track"
+          subtitle={`The biggest rise against the ${PERIODS[period].label.toLowerCase()} before`}
+          extraColumn="Rise"
+          empty="Nothing played more than in the period before."
+          isLoading={trending.isLoading}
+          rows={trending.data?.map(e => ({
+            key: e.track.id, plays: e.plays, name: <TrackName track={e.track} interpret={e.track.interpret} />,
+            extra: e.previous_plays === 0 ? 'new' : `+${(e.plays - e.previous_plays).toLocaleString()}`,
+          }))}
         />
       )}
     </Box>
