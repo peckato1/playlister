@@ -42,6 +42,11 @@ class InterpretPlays(pydantic.BaseModel):
     plays: int
 
 
+class MonthPlays(pydantic.BaseModel):
+    month: str  # YYYY-MM
+    plays: int
+
+
 class StationStatus(pydantic.BaseModel):
     id: int
     name: str

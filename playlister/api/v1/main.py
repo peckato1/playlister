@@ -3,6 +3,7 @@ import fastapi
 import math
 import peewee
 import typing
+import zoneinfo
 
 import playlister.model as m
 from . import model as apimodel
@@ -81,6 +82,33 @@ class StatsQ:
         if self.station is not None:
             query = query.where(m.TrackPlayed.station == self.station)
         return query
+
+
+# months of the statistics are in local time of the radios
+STATS_TIMEZONE = zoneinfo.ZoneInfo('Europe/Prague')
+
+
+def plays_by_month(query, station: int | None) -> list[apimodel.MonthPlays]:
+    """Plays per month, from the first play up to the current month, including months without plays"""
+    if station is not None:
+        query = query.where(m.TrackPlayed.station == station)
+
+    counts: dict[tuple[int, int], int] = {}
+    for (start,) in query.select(m.TrackPlayed.start).tuples():
+        start = start.astimezone(STATS_TIMEZONE)
+        counts[(start.year, start.month)] = counts.get((start.year, start.month), 0) + 1
+    if not counts:
+        return []
+
+    now = datetime.datetime.now(STATS_TIMEZONE)
+    year, month = min(counts)
+    end = max(max(counts), (now.year, now.month))
+
+    res = []
+    while (year, month) <= end:
+        res.append(apimodel.MonthPlays(month=f'{year:04d}-{month:02d}', plays=counts.get((year, month), 0)))
+        year, month = (year + 1, 1) if month == 12 else (year, month + 1)
+    return res
 
 
 Pagination = typing.Annotated[PaginationQ, fastapi.Depends(PaginationQ)]
@@ -202,6 +230,11 @@ def interpret_played(interpret_id: int, pagination: Pagination, search: SearchSo
                              .join(m.Station)
                              .order_by(m.TrackPlayed.start.desc())))
 
+@router.get("/interprets/{interpret_id}/plays-by-month")
+def interpret_plays_by_month(interpret_id: int, station: int | None = None) -> list[apimodel.MonthPlays]:
+    return plays_by_month(m.TrackPlayed.select().join(m.Track).where(m.Track.interpret == interpret_id), station)
+
+
 @router.get("/tracks")
 def tracks(pagination: Pagination, search: SearchSortTrack) -> apimodel.PaginatedResponse[apimodel.Track]:
     return pagination(search(m.Track.select(m.Track, m.Interpret).join(m.Interpret)))
@@ -222,3 +255,8 @@ def track_played(track_id: int, pagination: Pagination, search: SearchSortPlayed
                              .join(m.Track)
                              .join(m.Interpret)
                              .order_by(m.TrackPlayed.start.desc())))
+
+
+@router.get("/tracks/{track_id}/plays-by-month")
+def track_plays_by_month(track_id: int, station: int | None = None) -> list[apimodel.MonthPlays]:
+    return plays_by_month(m.TrackPlayed.select().where(m.TrackPlayed.track == track_id), station)

@@ -139,6 +139,18 @@ class TestApi(unittest.TestCase):
         ])
         self.assertEqual([e['plays'] for e in self.get('/api/v1/stats/top-interprets', station=2)], [1])
 
+    def test_playsByMonth(self):
+        now = datetime.datetime.now(datetime.UTC)
+        months_since_feb_2025 = (now.year - 2025) * 12 + now.month - 2
+
+        res = self.get('/api/v1/tracks/1/plays-by-month')
+        self.assertEqual(len(res), months_since_feb_2025 + 1)  # up to the current month
+        self.assertEqual(res[0], {'month': '2025-02', 'plays': 2})
+        self.assertEqual(set(e['plays'] for e in res[1:]), {0})
+
+        self.assertEqual(self.get('/api/v1/interprets/1/plays-by-month', station=2)[0], {'month': '2025-02', 'plays': 1})
+        self.assertEqual(self.get('/api/v1/tracks/1/plays-by-month', station=999), [])
+
     def test_health(self):
         res = self.get('/api/v1/health', 503)
         self.assertEqual(res['ok'], False)
