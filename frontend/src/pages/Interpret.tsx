@@ -3,6 +3,7 @@ import dayjs from 'dayjs';
 import MusicServiceLinks from '../components/MusicServiceLinks';
 import PlaysOverTime from '../components/PlaysOverTime';
 import PlaysTable from '../components/PlaysTable';
+import StationBars from '../components/StationBars';
 import StatTiles from '../components/StatTiles';
 import TopTracksOfInterpret from '../components/TopTracksOfInterpret';
 import { summaryTiles } from '../components/summaryTiles';
@@ -30,6 +31,7 @@ export default function InterpretPage() {
         resource={`/interprets/${interpretId}/plays`}
         firstYear={summary.data?.first_played ? dayjs(summary.data.first_played).year() : undefined}
       />
+      <StationBars resource={`/interprets/${interpretId}/plays-by-station`} />
       <TopTracksOfInterpret interpretId={interpretId!} tracks={s?.tracks} />
       <PlaysTable resource={`/interprets/${interpretId}/played`} showTrack />
     </Page>

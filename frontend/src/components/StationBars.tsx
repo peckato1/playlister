@@ -1,0 +1,44 @@
+import Box from '@mui/material/Box';
+import Typography from '@mui/material/Typography';
+import Link from './Link';
+import Loading from './Loading';
+import Section from './layout/Section';
+import { useApi } from '../hooks/useApi';
+import { StationPlays } from '../model';
+
+/** Plays on each station as bars, the most first; the values are labeled, so the bars need no axis */
+export default function StationBars({ resource }: { resource: string }) {
+  const stations = useApi<StationPlays[]>(resource)
+  const data = stations.data ?? []
+  const max = Math.max(1, ...data.map(d => d.plays))
+  const total = data.reduce((sum, d) => sum + d.plays, 0)
+
+  return (
+    <Section title="Stations" subtitle={stations.data && data.length > 0 && 'Plays on each station of all time'}>
+      {stations.isLoading ? <Loading /> : data.length === 0 ? (
+        <Typography color="text.secondary">Not played yet.</Typography>
+      ) : (
+        <Box component="ol" sx={{
+          m: 0, p: 0, listStyle: 'none', display: 'grid', alignItems: 'center',
+          gridTemplateColumns: 'minmax(8em, max-content) 1fr max-content', columnGap: 1.5, rowGap: 0.75,
+        }}>
+          {data.map(d => (
+            <Box component="li" key={d.station.id} sx={{ display: 'contents' }}
+              title={`${d.station.name}: ${d.plays.toLocaleString()} ${d.plays === 1 ? 'play' : 'plays'}, ${Math.round(d.plays / total * 100)} %`}>
+              <Typography variant="body2" noWrap><Link to={`/stations/${d.station.id}`}>{d.station.name}</Link></Typography>
+              <Box sx={{ height: 12 }}>
+                <Box sx={{
+                  height: '100%', width: `${d.plays / max * 100}%`, minWidth: 2,
+                  bgcolor: 'primary.main', borderRadius: '0 4px 4px 0',
+                }} />
+              </Box>
+              <Typography variant="body2" sx={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                {d.plays.toLocaleString()}
+              </Typography>
+            </Box>
+          ))}
+        </Box>
+      )}
+    </Section>
+  )
+}

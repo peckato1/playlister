@@ -4,6 +4,7 @@ import Link from '../components/Link';
 import MusicServiceLinks from '../components/MusicServiceLinks';
 import PlaysOverTime from '../components/PlaysOverTime';
 import PlaysTable from '../components/PlaysTable';
+import StationBars from '../components/StationBars';
 import StatTiles from '../components/StatTiles';
 import { summaryTiles } from '../components/summaryTiles';
 import Page from '../components/layout/Page';
@@ -31,6 +32,7 @@ export default function TrackPage() {
         resource={`/tracks/${trackId}/plays`}
         firstYear={summary.data?.first_played ? dayjs(summary.data.first_played).year() : undefined}
       />
+      <StationBars resource={`/tracks/${trackId}/plays-by-station`} />
       <PlaysTable resource={`/tracks/${trackId}/played`} />
     </Page>
   )

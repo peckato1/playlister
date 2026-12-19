@@ -44,6 +44,11 @@ export interface InterpretPlays {
   plays: number;
 }
 
+export interface StationPlays {
+  station: Station;
+  plays: number;
+}
+
 export interface SearchResult {
   interprets: InterpretPlays[];
   tracks: TrackPlays[];
