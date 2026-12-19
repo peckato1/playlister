@@ -1,0 +1,41 @@
+# podman compose up -d
+#
+# Variables (from the environment or an .env file next to this file):
+#   PLAYLISTER_VERSION    image tag, default master
+#   PLAYLISTER_LISTEN     host address and port of the web UI, default 127.0.0.1:8771
+#   PLAYLISTER_BASE_PATH  path the browser sees the app at, when a reverse proxy strips a prefix, default /
+#   PLAYLISTER_LOG_LEVEL  daemon log level, default info
+
+name: playlister
+
+volumes:
+  data:
+
+services:
+  daemon:
+    image: ghcr.io/peckato1/playlister:${PLAYLISTER_VERSION:-master}
+    build: .
+    command: ["python", "playlister.py"]
+    restart: unless-stopped
+    init: true
+    volumes:
+      - data:/data
+    environment:
+      PLAYLISTER_LOG_LEVEL: ${PLAYLISTER_LOG_LEVEL:-info}
+
+  api:
+    image: ghcr.io/peckato1/playlister:${PLAYLISTER_VERSION:-master}
+    restart: unless-stopped
+    init: true
+    depends_on:
+      - daemon  # creates the database schema
+    volumes:
+      - data:/data
+    ports:
+      - ${PLAYLISTER_LISTEN:-127.0.0.1:8771}:8000
+    environment:
+      PLAYLISTER_BASE_PATH: ${PLAYLISTER_BASE_PATH:-/}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/stations?limit=1')"]
+      interval: 1m
+      timeout: 5s
