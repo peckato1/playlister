@@ -1,6 +1,7 @@
 import { useLayoutEffect, useState } from 'react';
 import dayjs from 'dayjs';
 import Box from '@mui/material/Box';
+import MuiLink from '@mui/material/Link';
 import Paper from '@mui/material/Paper';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -46,7 +47,14 @@ function layoutDays(range: Range, firstMonday: dayjs.Dayjs, step: number) {
   return { days, months }
 }
 
-export function Heatmap({ data, range }: { data: DayPlays[], range: Range }) {
+interface HeatmapProps {
+  data: DayPlays[];
+  range: Range;
+  selected?: string | null;  // day, YYYY-MM-DD
+  onSelect?: (day: string) => void;  // of a day with plays
+}
+
+export function Heatmap({ data, range, selected, onSelect }: HeatmapProps) {
   const theme = useTheme()
   const [ref, width] = useWidth()
   const [hovered, setHovered] = useState<{ day: dayjs.Dayjs, plays: number, x: number, y: number } | null>(null)
@@ -75,7 +83,10 @@ export function Heatmap({ data, range }: { data: DayPlays[], range: Range }) {
       <rect
         key={key} x={x} y={y} width={cell} height={cell} rx={2}
         fill={future ? 'transparent' : heatColor(count, max)}
-        stroke={future ? NO_PLAYS : undefined}
+        stroke={key === selected ? theme.palette.text.primary : future ? NO_PLAYS : undefined}
+        strokeWidth={key === selected ? 1.5 : 1}
+        style={onSelect && count > 0 ? { cursor: 'pointer' } : undefined}
+        onClick={onSelect && count > 0 ? () => onSelect(key) : undefined}
         onMouseEnter={() => !future && setHovered({ day, plays: count, x: x + cell / 2, y })}
       />
     )
@@ -110,6 +121,7 @@ export function Heatmap({ data, range }: { data: DayPlays[], range: Range }) {
           <Typography variant="body2" sx={{ fontWeight: 600 }}>
             {hovered.plays === 0 ? 'Not played' : `${hovered.plays} ${hovered.plays === 1 ? 'play' : 'plays'}`}
           </Typography>
+          {onSelect && hovered.plays > 0 && <Typography variant="caption" color="text.secondary">Click for the plays</Typography>}
         </Paper>
       )}
       <HeatLegend note={max > 0 ? `busiest day ${max} ${max === 1 ? 'play' : 'plays'}` : undefined} />
@@ -117,7 +129,7 @@ export function Heatmap({ data, range }: { data: DayPlays[], range: Range }) {
   )
 }
 
-export function DayTable({ data }: { data: DayPlays[] }) {
+export function DayTable({ data, onSelect }: { data: DayPlays[], onSelect?: (day: string) => void }) {
   return (
     <TableContainer sx={{ maxHeight: 360 }}>
       <Table size="small" stickyHeader>
@@ -130,7 +142,11 @@ export function DayTable({ data }: { data: DayPlays[] }) {
         <TableBody>
           {[...data].reverse().map(d => (
             <TableRow key={d.day}>
-              <TableCell>{dayjs(d.day).format('ddd D MMM YYYY')}</TableCell>
+              <TableCell>
+                {onSelect
+                  ? <MuiLink component="button" color="inherit" onClick={() => onSelect(d.day)}>{dayjs(d.day).format('ddd D MMM YYYY')}</MuiLink>
+                  : dayjs(d.day).format('ddd D MMM YYYY')}
+              </TableCell>
               <TableCell align="right">{d.plays}</TableCell>
             </TableRow>
           ))}

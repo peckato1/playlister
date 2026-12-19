@@ -12,6 +12,7 @@ import { DayPlays, DayTable, Heatmap, Range } from './PlaysPerDay';
 import StationSelect from './StationSelect';
 import Section from './layout/Section';
 import { useApi } from '../hooks/useApi';
+import { usePlaysFilter } from '../playsFilter';
 
 interface Props {
   resource: string;  // of the plays, without the -by-day or -by-month suffix
@@ -39,6 +40,10 @@ export default function PlaysOverTime({ resource, firstYear }: Props) {
   const [station, setStation] = useState<number | ''>('')
   const range = rangeOf(period)
   const stationParam = station === '' ? undefined : station
+  // a click on a day or a month shows its plays in the table of the page
+  const { filter, show } = usePlaysFilter()
+  const showDay = (day: string) => show({ day }, station)
+  const showMonth = (month: string) => show({ month }, station)
 
   const days = useApi<DayPlays[]>(`${resource}-by-day`, {
     since: range.first.toISOString(),
@@ -64,12 +69,13 @@ export default function PlaysOverTime({ resource, firstYear }: Props) {
   let body
   if (current.isLoading) body = <Loading />
   else if (scale === 'day') {
-    body = view === 'chart' ? <Heatmap data={dayData} range={range} />
+    body = view === 'chart' ? <Heatmap data={dayData} range={range} selected={filter.day} onSelect={showDay} />
       : dayData.length === 0 ? <Typography color="text.secondary">Not played in this period.</Typography>
-      : <DayTable data={dayData} />
+      : <DayTable data={dayData} onSelect={showDay} />
   } else {
     body = monthData.length === 0 ? <Typography color="text.secondary">Not played{station === '' ? '' : ' on this station'}.</Typography>
-      : view === 'chart' ? <MonthChart data={monthData} /> : <MonthTable data={monthData} />
+      : view === 'chart' ? <MonthChart data={monthData} selected={filter.month} onSelect={showMonth} />
+      : <MonthTable data={monthData} onSelect={showMonth} />
   }
 
   return (

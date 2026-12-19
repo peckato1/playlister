@@ -7,6 +7,8 @@ import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TablePagination from '@mui/material/TablePagination';
 import TableRow from '@mui/material/TableRow';
+import Box from '@mui/material/Box';
+import Chip from '@mui/material/Chip';
 import Typography from '@mui/material/Typography';
 import Link from './Link';
 import Loading from './Loading';
@@ -15,30 +17,54 @@ import TrackName from './TrackName';
 import Section from './layout/Section';
 import { useApi } from '../hooks/useApi';
 import { Paginated, TrackPlayed } from '../model';
+import { PLAYED_ID, rangeOfFilter, usePlaysFilter } from '../playsFilter';
 import { DAY_FORMAT } from '../time';
 
 interface Props {
-  resource: string;  // of the paginated plays, with an optional station parameter
+  resource: string;  // of the paginated plays, with optional since, until and station parameters
   showTrack?: boolean;
 }
 
-/** The latest plays, newest first; the time links to the station's playlist at that time */
+/** The plays, newest first, of all time or of a day or month from the URL; the time links to the station's playlist */
 export default function PlaysTable({ resource, showTrack = false }: Props) {
-  const [page, setPage] = useState(0)
+  const { filter, update } = usePlaysFilter()
+  const { station } = filter
+  const range = rangeOfFilter(filter)
+
+  // back to the first page when the filter changes
+  const filterKey = `${filter.day}|${filter.month}|${station}`
+  const [paging, setPaging] = useState({ key: filterKey, page: 0 })
+  const page = paging.key === filterKey ? paging.page : 0
+  const setPage = (value: number) => setPaging({ key: filterKey, page: value })
   const [pageSize, setPageSize] = useState(25)
-  const [station, setStation] = useState<number | ''>('')
+
   const played = useApi<Paginated<TrackPlayed>>(resource, {
     page: page + 1, limit: pageSize, sort: '-start', station: station === '' ? undefined : station,
+    since: range?.since.toISOString(), until: range?.until.toISOString(),
   }, { keepPrevious: true })
+
+  const rangeLabel = filter.day ? dayjs(filter.day).format('ddd D MMM YYYY') : filter.month ? dayjs(`${filter.month}-01`).format('MMMM YYYY') : null
+  const rangeText = rangeLabel && `${filter.day ? 'on' : 'in'} ${rangeLabel}`
+  const total = played.data?.pagination.total
 
   return (
     <Section
+      id={PLAYED_ID}
       title="Played"
-      subtitle={played.data && `${played.data.pagination.total.toLocaleString()} times, newest first`}
-      action={<StationSelect value={station} onChange={s => { setStation(s); setPage(0) }} size="small" />}
+      subtitle={total !== undefined && `${total.toLocaleString()} ${total === 1 ? 'time' : 'times'}${rangeText ? ` ${rangeText}` : ''}, newest first`}
+      action={
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+          {range && rangeLabel && (
+            <Chip label={rangeLabel} onDelete={() => update({ day: null, month: null })} aria-label={`Only ${rangeLabel}, remove`} />
+          )}
+          <StationSelect value={station} onChange={s => update({ station: s }, { replace: true })} size="small" />
+        </Box>
+      }
     >
       {played.isLoading ? <Loading /> : played.data?.data.length === 0 ? (
-        <Typography color="text.secondary">{station === '' ? 'Not played yet.' : 'Not played on this station.'}</Typography>
+        <Typography color="text.secondary">
+          {`Not played${station === '' ? '' : ' on this station'}${rangeText ? ` ${rangeText}` : ' yet'}.`}
+        </Typography>
       ) : (
         <>
           <TableContainer>

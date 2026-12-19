@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import dayjs from 'dayjs';
 import Box from '@mui/material/Box';
+import MuiLink from '@mui/material/Link';
 import Paper from '@mui/material/Paper';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -43,7 +44,13 @@ function formatMonth(month: string) {
   return dayjs(`${month}-01`).format('MMMM YYYY')
 }
 
-export function MonthChart({ data }: { data: MonthPlays[] }) {
+interface MonthChartProps {
+  data: MonthPlays[];
+  selected?: string | null;  // month, YYYY-MM
+  onSelect?: (month: string) => void;  // of a month with plays
+}
+
+export function MonthChart({ data, selected, onSelect }: MonthChartProps) {
   const theme = useTheme()
   const [ref, width] = useWidth()
   const [hovered, setHovered] = useState<number | null>(null)
@@ -83,8 +90,8 @@ export function MonthChart({ data }: { data: MonthPlays[] }) {
                 {d.plays > 0 && (
                   <path
                     d={barPath(x + (band - barWidth) / 2, y(d.plays), barWidth, y(0) - y(d.plays))}
-                    fill={theme.palette.primary.main}
-                    opacity={hovered === null || hovered === i ? 1 : 0.5}
+                    fill={d.month === selected ? theme.palette.primary.dark : theme.palette.primary.main}
+                    opacity={hovered === null || hovered === i || d.month === selected ? 1 : 0.5}
                   />
                 )}
                 {showLabel && (
@@ -100,6 +107,8 @@ export function MonthChart({ data }: { data: MonthPlays[] }) {
                 {/* hit target: the whole band, taller than the bar */}
                 <rect
                   x={x} y={MARGIN.top} width={band} height={plotHeight} fill="transparent"
+                  style={onSelect && d.plays > 0 ? { cursor: 'pointer' } : undefined}
+                  onClick={onSelect && d.plays > 0 ? () => onSelect(d.month) : undefined}
                   onMouseEnter={() => setHovered(i)}
                 />
               </g>
@@ -126,13 +135,14 @@ export function MonthChart({ data }: { data: MonthPlays[] }) {
           <Typography variant="body2" component="div" sx={{ fontWeight: 600 }}>
             {hoveredEntry.plays.toLocaleString()} {hoveredEntry.plays === 1 ? 'play' : 'plays'}
           </Typography>
+          {onSelect && hoveredEntry.plays > 0 && <Typography variant="caption" color="text.secondary">Click for the plays</Typography>}
         </Paper>
       )}
     </Box>
   )
 }
 
-export function MonthTable({ data }: { data: MonthPlays[] }) {
+export function MonthTable({ data, onSelect }: { data: MonthPlays[], onSelect?: (month: string) => void }) {
   return (
     <TableContainer sx={{ maxHeight: HEIGHT + 120 }}>
       <Table size="small" stickyHeader>
@@ -145,7 +155,11 @@ export function MonthTable({ data }: { data: MonthPlays[] }) {
         <TableBody>
           {[...data].reverse().map(d => (
             <TableRow key={d.month}>
-              <TableCell>{formatMonth(d.month)}</TableCell>
+              <TableCell>
+                {onSelect && d.plays > 0
+                  ? <MuiLink component="button" color="inherit" onClick={() => onSelect(d.month)}>{formatMonth(d.month)}</MuiLink>
+                  : formatMonth(d.month)}
+              </TableCell>
               <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>{d.plays.toLocaleString()}</TableCell>
             </TableRow>
           ))}
