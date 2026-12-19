@@ -15,6 +15,7 @@ import TrackDashboard from './pages/TrackDashboard';
 import TrackPlayed from './pages/TrackPlayed';
 import About from './pages/About';
 import Charts from './pages/Charts';
+import PlaysStats from './pages/PlaysStats';
 
 function App() {
   return (
@@ -38,12 +39,14 @@ function App() {
                 <Route path=":interpretId" element={<Interpret />}>
                   <Route index element={<InterpretPlayed />} />
                   <Route path="tracks" element={<InterpretTrackList />} />
+                  <Route path="stats" element={<PlaysStats type="interpret" />} />
                 </Route>
               </Route>
               <Route path="/tracks">
                 <Route index element={<TrackDashboard />} />
                 <Route path=":trackId" element={<Track />}>
                   <Route index element={<TrackPlayed />} />
+                  <Route path="stats" element={<PlaysStats type="track" />} />
                 </Route>
               </Route>
               <Route path="/charts" element={<Charts />} />

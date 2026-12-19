@@ -14,7 +14,7 @@ export default function Page() {
     <>
       <TitleAndServiceLinks interpret={apiQuery.query.data.interpret.name} track={apiQuery.query.data.name} />
 
-      <NavTabs tabs={[{ label: 'Last played', href: '.' }]} />
+      <NavTabs tabs={[{ label: 'Last played', href: '.' }, { label: 'Statistics', href: 'stats' }]} />
 
       <Outlet />
     </>
