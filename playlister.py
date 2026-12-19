@@ -17,14 +17,15 @@ def parse_date(date_str):
 
 
 def param(arg, env_var, default=None):
-    if val := os.environ.get(env_var):
-        return val
+    """Command line argument, then environment variable, then default"""
     if arg is not None:
         return arg
+    if val := os.environ.get(env_var):
+        return val
     if default is not None:
         return default
 
-    raise ValueError(f"Neither argument not environment variable '{env_var}' set and no default provided")
+    sys.exit(f"Neither the argument nor the environment variable '{env_var}' is set")
 
 
 if __name__ == '__main__':
