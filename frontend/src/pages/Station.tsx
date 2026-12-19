@@ -3,6 +3,7 @@ import Loading from '../components/Loading';
 import DataGridFactory from '../components/datagrid/DataGridFactory';
 import Typography from '@mui/material/Typography';
 import { useApiQuery } from '../hooks/useApiQuery';
+import WhatWasPlaying from '../components/WhatWasPlaying';
 
 export default function Page() {
   const { stationId } = useParams();
@@ -18,6 +19,8 @@ export default function Page() {
       </Typography>
 
       <Outlet />
+      {stationId && <WhatWasPlaying stationId={stationId} />}
+
       <DataGridFactory
         type="trackplayed"
         paginatedData={apiQueryPlayed.query.data}
