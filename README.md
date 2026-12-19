@@ -23,11 +23,25 @@ point an external monitor at it to get notified.
 
 To build the image locally instead of pulling it from ghcr.io, run `podman compose up -d --build`.
 
-To fetch older days (YYYY-MM-DD, up to today when the end is omitted):
+To fetch a few past days at once (YYYY-MM-DD, up to today when the end is omitted):
 
 ```sh
 podman compose run --rm daemon python playlister.py --sync-date-start 2025-01-01
 ```
+
+To fetch years of them, use the backfill, which is slow on purpose (a request in 5 seconds, a year takes
+half a day) and runs next to the daemon:
+
+```sh
+podman compose run -d --name playlister-backfill daemon python -m playlister.backfill --years 2
+podman logs -f playlister-backfill
+```
+
+It goes from yesterday to the past. Czech Radio has playlists from 2020-11-29 on, so going further back makes no
+sense: without `--years` (or `--start YYYY-MM-DD`) the backfill goes back to that day, which takes about 3 days.
+Stations which started later are left out once they have no playlist for 60 days in a row.
+It can be stopped at any time; `podman start playlister-backfill` continues where it ended and retries
+the days which failed. The finished days are recorded in `/data/playlister.sqlite.backfill`.
 
 Backup:
 
@@ -49,5 +63,8 @@ The frontend with hot reload runs on http://localhost:5173, the API (auto-reload
 (docs at `/docs`), and the daemon fetches new playlists every 5 minutes into `.dev/playlister.sqlite`.
 Delete that file to start over, or fetch more days with
 `PLAYLISTER_DB_PATH=.dev/playlister.sqlite .venv/bin/python playlister.py --sync-date-start YYYY-MM-DD`.
+The backfill runs the same way,
+`PLAYLISTER_DB_PATH=.dev/playlister.sqlite .venv/bin/python -m playlister.backfill --years 1`;
+add `--dry-run` to only see how many requests it would make, `--help` lists the other options.
 
 `dekit start test` runs the Python tests and the frontend lint and type check.
