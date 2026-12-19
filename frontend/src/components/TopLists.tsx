@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
+import { useLocation } from 'react-router';
 import dayjs from 'dayjs';
 import Box from '@mui/material/Box';
 import Table from '@mui/material/Table';
@@ -15,7 +16,7 @@ import Loading from './Loading';
 import TrackName from './TrackName';
 import Section from './layout/Section';
 import { useApi } from '../hooks/useApi';
-import { InterpretPlays, TrackPlays } from '../model';
+import { InterpretPlays, Paginated, TrackPlays } from '../model';
 import { Period, PERIODS } from '../period';
 
 const LIMIT = 50
@@ -35,18 +36,28 @@ interface Row {
   plays: number;
 }
 
-function TopTable({ title, rows, isLoading }: { title: string, rows?: Row[], isLoading: boolean }) {
+interface TopTableProps {
+  id?: string;
+  title: string;
+  column?: string;  // heading of the names, by default the title without its plural
+  subtitle?: React.ReactNode;
+  empty?: string;
+  rows?: Row[];
+  isLoading: boolean;
+}
+
+function TopTable({ id, title, column, subtitle, empty = 'Nothing played in this period.', rows, isLoading }: TopTableProps) {
   return (
-    <Section title={title}>
+    <Section id={id} title={title} subtitle={subtitle}>
       {isLoading ? <Loading /> : rows?.length === 0 ? (
-        <Typography color="text.secondary">Nothing played in this period.</Typography>
+        <Typography color="text.secondary">{empty}</Typography>
       ) : (
         <TableContainer>
           <Table size="small">
             <TableHead>
               <TableRow>
                 <TableCell align="right" sx={{ width: '3em' }}>#</TableCell>
-                <TableCell>{title.replace(/s$/, '')}</TableCell>
+                <TableCell>{column ?? title.replace(/s$/, '')}</TableCell>
                 <TableCell align="right" sx={{ width: '5em' }}>Plays</TableCell>
               </TableRow>
             </TableHead>
@@ -80,6 +91,16 @@ export default function TopLists({ period, station }: { period: Period, station?
 
   const tracks = useApi<TrackPlays[]>('/stats/top-tracks', params, { keepPrevious: true })
   const interprets = useApi<InterpretPlays[]>('/stats/top-interprets', params, { keepPrevious: true })
+  // of all time every track is new
+  const newTracks = useApi<Paginated<TrackPlays>>('/stats/new-tracks', params, { keepPrevious: true, enabled: params.since !== undefined })
+  const newTotal = newTracks.data?.pagination.total
+
+  // a link to the new tracks, e.g. from the home page, scrolls to them once they are there
+  const { hash } = useLocation()
+  const newLoaded = newTracks.data !== undefined
+  useEffect(() => {
+    if (hash === '#new-tracks' && newLoaded) document.getElementById('new-tracks')?.scrollIntoView()
+  }, [hash, newLoaded])
 
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '7fr 5fr' }, gap: 2, alignItems: 'start' }}>
@@ -88,14 +109,28 @@ export default function TopLists({ period, station }: { period: Period, station?
         isLoading={tracks.isLoading}
         rows={tracks.data?.map(e => ({ key: e.track.id, plays: e.plays, name: <TrackName track={e.track} interpret={e.track.interpret} /> }))}
       />
-      <TopTable
-        title="Interprets"
-        isLoading={interprets.isLoading}
-        rows={interprets.data?.map(e => ({
-          key: e.interpret.id, plays: e.plays,
-          name: <Box component="span" sx={{ fontWeight: 600 }}><Link to={`/interprets/${e.interpret.id}`}>{e.interpret.name}</Link></Box>,
-        }))}
-      />
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+        <TopTable
+          title="Interprets"
+          isLoading={interprets.isLoading}
+          rows={interprets.data?.map(e => ({
+            key: e.interpret.id, plays: e.plays,
+            name: <Box component="span" sx={{ fontWeight: 600 }}><Link to={`/interprets/${e.interpret.id}`}>{e.interpret.name}</Link></Box>,
+          }))}
+        />
+        {params.since !== undefined && (
+          <TopTable
+            id="new-tracks"
+            title="New tracks"
+            column="Track"
+            subtitle={newTotal !== undefined && `${newTotal.toLocaleString()} first played ${station === undefined ? '' : 'on this station '}`
+              + PERIODS[period].text + (newTotal > LIMIT ? `, the ${LIMIT} most played` : '')}
+            empty="No new tracks in this period."
+            isLoading={newTracks.isLoading}
+            rows={newTracks.data?.data.map(e => ({ key: e.track.id, plays: e.plays, name: <TrackName track={e.track} interpret={e.track.interpret} /> }))}
+          />
+        )}
+      </Box>
     </Box>
   )
 }
