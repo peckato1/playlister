@@ -56,7 +56,7 @@ def search_sort(*fields: str):
 
 
 Pagination = typing.Annotated[PaginationQ, fastapi.Depends(PaginationQ)]
-SearchSortPlayed = search_sort("interpret", "track", "station", "start")
+SearchSortPlayed = search_sort("interpret", "track", "station", "start", "synced")
 SearchSortStation = search_sort("station")
 SearchSortInterpret = search_sort("interpret")
 SearchSortTrack = search_sort("interpret", "track")

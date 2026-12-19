@@ -24,6 +24,8 @@ def field_to_column(field, allowed_fields):
         return m.Station.name
     if field == "start":
         return m.TrackPlayed.start
+    if field == "synced":
+        return m.TrackPlayed.synced_at
     raise ValueError(f"Unknown field '{field}'")
 
 
@@ -81,8 +83,8 @@ class SearchTransformer(lark.Transformer):
 
     def item(self, children):
         field, op, value = children
-        if field is m.TrackPlayed.start and not isinstance(value, datetime.datetime):
-            raise QueryError("Field 'start' must be compared to an ISO 8601 datetime with a timezone")
+        if (field is m.TrackPlayed.start or field is m.TrackPlayed.synced_at) and not isinstance(value, datetime.datetime):
+            raise QueryError("Datetime fields must be compared to an ISO 8601 datetime with a timezone")
         return pw_op(op, field, value)
 
     def operator(self, children):

@@ -74,6 +74,7 @@ class TestApi(unittest.TestCase):
         self.assertEqual(len(res['data']), 1)
 
     def test_sort(self):
+        self.assertEqual(self.played_ids(sort='+synced;+start'), [(1, 1), (1, 2), (2, 1)])
         self.assertEqual([e['name'] for e in self.get('/v1/stations', sort='+station')['data']],
                          ['Dvojka', 'Radiožurnál'])
         self.assertEqual([e['name'] for e in self.get('/v1/stations', sort='-station')['data']],
