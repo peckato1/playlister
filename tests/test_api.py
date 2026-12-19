@@ -82,3 +82,17 @@ class TestApi(unittest.TestCase):
     def test_readonly(self):
         with self.assertRaises(Exception):
             model.Station.create(name='x', loader_class='L')
+
+    def test_searchDatetime(self):
+        self.assertEqual(self.played_ids(query='start>=2025-02-06T12:30:00Z'), [(2, 1)])
+        self.assertEqual(self.played_ids(query='start>=2025-02-06T12:30:00.000Z'), [(2, 1)])  # dayjs.toISOString()
+        self.assertEqual(self.played_ids(query='start<=2025-02-06T13:04:00+01:00'), [(1, 1)])
+        self.assertEqual(self.played_ids(query='start>=2025-02-06T12:01:00Z;start<2025-02-06T13:00:00Z'), [(1, 2)])
+
+    def test_searchName(self):
+        self.assertEqual(self.played_ids(query='interpret~=čech'), [(2, 1), (1, 1)])
+        self.assertEqual(self.played_ids(query='track~=PROMĚ'), [(2, 1), (1, 1)])
+        self.assertEqual(self.played_ids(query='station~=dvoj'), [(2, 1)])
+        self.assertEqual(self.played_ids(query='interpret~=_'), [(1, 2)])
+        self.assertEqual(self.played_ids(query='interpret~=%'), [])
+        self.assertEqual([e['id'] for e in self.get('/v1/interprets', query='interpret~=ČECH')['data']], [1])

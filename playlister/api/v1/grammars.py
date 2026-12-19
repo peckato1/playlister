@@ -20,8 +20,23 @@ def field_to_column(field):
     raise ValueError(f"Unknown field '{field}'")
 
 
+def pw_contains(pw_field, value: str):
+    """Case-insensitive substring match, value is taken literally"""
+
+    # SQLite's LIKE folds only ASCII letters, search the normalized names where available
+    if pw_field is m.Interpret.name or pw_field is m.Track.name:
+        pw_field = pw_field.model.name_norm
+        value = m.normalize_name(value)
+
+    escaped = value.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
+    return peewee.NodeList((pw_field, peewee.SQL('LIKE'), peewee.Value(f"%{escaped}%"), peewee.SQL("ESCAPE '\\'")),
+                           parens=True)
+
+
 def pw_op(op, pw_field, value):
-    return peewee.Expression(pw_field, op, f"%{value}%")
+    if op == OperatorType.ILIKE:
+        return pw_contains(pw_field, str(value))
+    return peewee.Expression(pw_field, op, value)
 
 
 class OperatorType(enum.StrEnum):
@@ -59,6 +74,9 @@ class SearchTransformer(lark.Transformer):
 
     def operator(self, children):
         return OperatorType[children[0].type]
+
+    def empty(self, children):
+        return ""
 
     def datetime(self, children):
         return datetime.datetime.fromisoformat(children[0].value)
