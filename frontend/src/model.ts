@@ -2,6 +2,8 @@ export interface Station {
   id: number;
   name: string;
   loader_interval: string | null;
+  active: boolean;
+  category: 'national' | 'regional' | string;
 }
 
 export interface Interpret {
@@ -20,4 +22,47 @@ export interface TrackPlayed {
   synced_at: string;
   station: Station;
   track: Track;
+}
+
+export interface Paginated<T> {
+  data: T[];
+  pagination: {
+    total: number;
+    page: number;
+    last_page: number;
+    limit: number;
+  };
+}
+
+export interface TrackPlays {
+  track: Track;
+  plays: number;
+}
+
+export interface InterpretPlays {
+  interpret: Interpret;
+  plays: number;
+}
+
+export interface SearchResult {
+  interprets: InterpretPlays[];
+  tracks: TrackPlays[];
+}
+
+export interface PlaysSummary {
+  plays: number;
+  stations: number;
+  tracks: number;
+  first_played: string | null;
+  last_played: string | null;
+}
+
+export interface StationNow {
+  station: Station;
+  status: 'music' | 'no_music' | 'unknown';
+  since: string | null;
+  track_name: string | null;
+  interpret_name: string | null;
+  interpret: Interpret | null;
+  track: Track | null;
 }
