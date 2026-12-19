@@ -3,7 +3,6 @@ from loguru import logger
 import peewee
 import sched
 import time
-import threading
 
 from .loaders import Loader
 from .. import model
@@ -38,9 +37,7 @@ class PlaylisterDaemon:
         for loader in self.loaders:
             self.scheduler.enter(1, 0, self._loader_fetch, (loader,))
 
-        self.thread = threading.Thread(target=self.scheduler.run)
-        self.thread.start()
-        self.thread.join()
+        self.scheduler.run()
         return 0
 
     def sync(self, start_date: datetime.date, end_date: datetime.date | None = None):
