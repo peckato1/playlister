@@ -162,8 +162,11 @@ def plays_summary(query) -> apimodel.PlaysSummary:
         peewee.fn.MIN(m.TrackPlayed.start),
         peewee.fn.MAX(m.TrackPlayed.start),
     ).tuples().get()
+    first_play = query.select(m.TrackPlayed.station).order_by(m.TrackPlayed.start).limit(1).first()
+    first_station = first_play and apimodel.Station.model_validate(m.Station.get_by_id(first_play.station_id), from_attributes=True)
     # peewee converts MIN and MAX of the field to datetimes
-    return apimodel.PlaysSummary(plays=plays, stations=stations, tracks=tracks, first_played=first, last_played=last)
+    return apimodel.PlaysSummary(plays=plays, stations=stations, tracks=tracks, first_played=first, last_played=last,
+                                 first_station=first_station)
 
 
 def station_now(entry: nowplaying.StationNow) -> apimodel.StationNow:

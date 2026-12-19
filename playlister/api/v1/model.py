@@ -59,6 +59,7 @@ class PlaysSummary(pydantic.BaseModel):
     stations: int  # on which it was played
     tracks: int  # which were played
     first_played: datetime.datetime | None
+    first_station: Station | None  # of the first play
     last_played: datetime.datetime | None
 
 

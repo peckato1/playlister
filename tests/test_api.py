@@ -217,26 +217,33 @@ class TestApi(unittest.TestCase):
         self.assertEqual(self.get('/api/v1/interprets/2/plays-by-day'), [{'day': '2025-02-06', 'plays': 1}])
         self.get('/api/v1/tracks/1/plays-by-day', 400, since='2025-02-06T12:30:00')
 
+    def summary(self, url, **params):
+        """The summary with only the id of the first station"""
+        res = self.get(url, **params)
+        res['first_station'] = res['first_station'] and res['first_station']['id']
+        return res
+
     def test_summary(self):
-        self.assertEqual(self.get('/api/v1/interprets/1/summary'), {
+        self.assertEqual(self.summary('/api/v1/interprets/1/summary'), {
             'plays': 2, 'stations': 2, 'tracks': 1,
-            'first_played': '2025-02-06T12:00:00Z', 'last_played': '2025-02-06T13:00:00Z',
+            'first_played': '2025-02-06T12:00:00Z', 'first_station': 1, 'last_played': '2025-02-06T13:00:00Z',
         })
-        self.assertEqual(self.get('/api/v1/tracks/2/summary'), {
+        self.assertEqual(self.summary('/api/v1/tracks/2/summary'), {
             'plays': 1, 'stations': 1, 'tracks': 1,
-            'first_played': '2025-02-06T12:05:00Z', 'last_played': '2025-02-06T12:05:00Z',
+            'first_played': '2025-02-06T12:05:00Z', 'first_station': 1, 'last_played': '2025-02-06T12:05:00Z',
         })
         self.get('/api/v1/tracks/99/summary', 404)
         self.get('/api/v1/interprets/99/summary', 404)
 
     def test_statsSummary(self):
-        self.assertEqual(self.get('/api/v1/stats/summary', since='2025-02-06T12:05:00Z'), {
+        self.assertEqual(self.summary('/api/v1/stats/summary', since='2025-02-06T12:05:00Z'), {
             'plays': 2, 'stations': 2, 'tracks': 2,
-            'first_played': '2025-02-06T12:05:00Z', 'last_played': '2025-02-06T13:00:00Z',
+            'first_played': '2025-02-06T12:05:00Z', 'first_station': 1, 'last_played': '2025-02-06T13:00:00Z',
         })
+        self.assertEqual(self.summary('/api/v1/stats/summary', since='2025-02-06T12:30:00Z')['first_station'], 2)
         self.assertEqual(self.get('/api/v1/stats/summary', station=2)['plays'], 1)
         self.assertEqual(self.get('/api/v1/stats/summary', since='2026-01-01T00:00:00Z'), {
-            'plays': 0, 'stations': 0, 'tracks': 0, 'first_played': None, 'last_played': None,
+            'plays': 0, 'stations': 0, 'tracks': 0, 'first_played': None, 'first_station': None, 'last_played': None,
         })
 
     def test_newTracks(self):
