@@ -1,4 +1,5 @@
 import datetime
+import math
 import unicodedata
 
 import peewee
@@ -35,6 +36,30 @@ class UTCDateTimeField(peewee.DateTimeField):
         if value is None:
             return None
         return datetime.datetime.fromisoformat(value)
+
+
+class UnixTimeField(peewee.IntegerField):
+    """
+    Timezone-aware datetime stored as whole seconds since the epoch, in UTC.
+
+    Used for the plays, of which there are millions: an integer takes 4 to 6
+    bytes in the table and its indexes, the UTC string 32. Fractions of a
+    second are dropped.
+    """
+
+    def db_value(self, value):
+        if value is None:
+            return None
+        if not isinstance(value, datetime.datetime):
+            raise TypeError(f"Expected datetime, got {type(value).__name__}")
+        if value.tzinfo is None:
+            raise ValueError("Naive datetimes are not allowed")
+        return math.floor(value.timestamp())
+
+    def python_value(self, value):
+        if value is None:
+            return None
+        return datetime.datetime.fromtimestamp(value, datetime.UTC)
 
 
 class IntervalField(peewee.IntegerField):
@@ -129,13 +154,16 @@ class TrackMetadata(BaseModel):
 
 
 class TrackPlayed(BaseModel):
-    start = UTCDateTimeField(index=True)
-    station = peewee.ForeignKeyField(Station, backref='played', column_name='station_id')
+    # the largest table by far: stored without a rowid, ordered by the primary key, so that the key is not
+    # stored twice; it also serves the queries by station, which need no index of their own
+    station = peewee.ForeignKeyField(Station, backref='played', column_name='station_id', index=False)
+    start = UnixTimeField(index=True)
     track = peewee.ForeignKeyField(Track, backref='played', column_name='track_id')
-    synced_at = UTCDateTimeField()
+    synced_at = UnixTimeField()
 
     class Meta:
         primary_key = peewee.CompositeKey('station', 'start', 'track')
+        without_rowid = True
 
 
 MODELS = [Station, LoaderParams, Interpret, InterpretMetadata, Track, TrackMetadata, TrackPlayed]

@@ -69,6 +69,23 @@ MIGRATIONS: list[list[str]] = [
     [
         'ALTER TABLE "station" ADD COLUMN "category" VARCHAR(255) NOT NULL DEFAULT \'national\'',
     ],
+    # 5: smaller plays: times as integers, no rowid; the station's index is the primary key
+    [
+        'DROP INDEX "trackplayed_start"',
+        'DROP INDEX "trackplayed_station_id"',
+        'DROP INDEX "trackplayed_track_id"',
+        'ALTER TABLE "trackplayed" RENAME TO "trackplayed_old"',
+        'CREATE TABLE "trackplayed" ("station_id" INTEGER NOT NULL, "start" INTEGER NOT NULL, '
+        '"track_id" INTEGER NOT NULL, "synced_at" INTEGER NOT NULL, '
+        'PRIMARY KEY ("station_id", "start", "track_id"), '
+        'FOREIGN KEY ("station_id") REFERENCES "station" ("id"), '
+        'FOREIGN KEY ("track_id") REFERENCES "track" ("id")) WITHOUT ROWID',
+        'INSERT INTO "trackplayed" ("station_id", "start", "track_id", "synced_at") '
+        'SELECT "station_id", unixepoch("start"), "track_id", unixepoch("synced_at") FROM "trackplayed_old"',
+        'DROP TABLE "trackplayed_old"',
+        'CREATE INDEX "trackplayed_start" ON "trackplayed" ("start")',
+        'CREATE INDEX "trackplayed_track_id" ON "trackplayed" ("track_id")',
+    ],
 ]
 
 

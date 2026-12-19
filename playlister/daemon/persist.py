@@ -34,7 +34,9 @@ class DatabaseWriter:
 
     @staticmethod
     def _entry_key(entry):
-        return entry.start, model.normalize_name(entry.interpret_name), model.normalize_name(entry.track_name)
+        # the start as it is stored, in whole seconds
+        start = model.TrackPlayed.start.python_value(model.TrackPlayed.start.db_value(entry.start))
+        return start, model.normalize_name(entry.interpret_name), model.normalize_name(entry.track_name)
 
     def _known_entries(self, tracks) -> set:
         """Keys of the entries that are already stored, the loaders fetch whole days repeatedly"""

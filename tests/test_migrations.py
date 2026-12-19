@@ -1,3 +1,4 @@
+import datetime
 import unittest
 
 import peewee
@@ -28,6 +29,21 @@ class TestMigrations(unittest.TestCase):
         with expected_db.bind_ctx(model.MODELS):
             expected_db.create_tables(model.MODELS)
         self.assertEqual(schema(self.db), schema(expected_db))
+
+    def test_playsWithIntegerTimes(self):
+        """Migration 5 converts the stored plays"""
+        migrate(self.db, MIGRATIONS[:4])
+        self.db.execute_sql("INSERT INTO station (id, name, loader_class) VALUES (1, 's', 'L')")
+        self.db.execute_sql("INSERT INTO interpret (id, name, name_norm) VALUES (1, 'i', 'i')")
+        self.db.execute_sql("INSERT INTO track (id, name, name_norm, interpret_id) VALUES (1, 't', 't', 1)")
+        self.db.execute_sql("INSERT INTO trackplayed (start, station_id, track_id, synced_at) VALUES "
+                            "('2025-02-06 12:00:05.000000+00:00', 1, 1, '2025-02-06 12:03:00.000000+00:00')")
+        migrate(self.db)
+
+        self.assertEqual(self.db.execute_sql('SELECT * FROM trackplayed').fetchall(), [(1, 1738843205, 1, 1738843380)])
+        played = model.TrackPlayed.get()
+        self.assertEqual(played.start, datetime.datetime(2025, 2, 6, 12, 0, 5, tzinfo=datetime.UTC))
+        self.assertEqual(played.synced_at, datetime.datetime(2025, 2, 6, 12, 3, tzinfo=datetime.UTC))
 
     def test_idempotent(self):
         migrate(self.db)

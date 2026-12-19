@@ -338,3 +338,11 @@ class TestPersisting(DBTest):
                 new,
             ])
         persist.assert_called_once_with(new, self.sync_time)
+
+    def test_fractionsOfSecondsAreDropped(self):
+        start = datetime.datetime(2025, 2, 6, 12, 0, 0, 750000, tzinfo=datetime.UTC)
+        entry = data.Played(start=start, interpret_name='I', track_name='T')
+        DatabaseWriter(self.db, self.station1).write(self.sync_time, [entry])
+        DatabaseWriter(self.db, self.station1).write(self.sync_time, [entry])  # recognized as stored
+
+        self.assertEqual([p.start for p in model.TrackPlayed.select()], [start.replace(microsecond=0)])
