@@ -26,10 +26,7 @@ class PlaylisterDaemon:
 
     @classmethod
     def _create_loader(cls, station: model.Station):
-        params = model.LoaderParams.select().where(model.LoaderParams.station == station)
-        params = dict(map(lambda p: (p.key, p.value), list(params)))
-
-        loader = Loader.create(station.loader_class, station, station.loader_interval, **params)
+        loader = Loader.for_station(station)
         logger.info(f'Initialized loader {loader.__class__.__name__} for station {station.name}, interval {loader.interval}')
         return loader
 

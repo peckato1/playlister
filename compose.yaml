@@ -7,6 +7,7 @@
 #   PLAYLISTER_LOG_LEVEL  daemon log level, default info
 #   PLAYLISTER_HEALTH_MAX_AGE  seconds a station may go without a successful fetch
 #                              before the health check fails, default 1800
+#   PLAYLISTER_NOW_TTL    seconds for which what is playing now is cached, default 15
 
 name: playlister
 
@@ -38,6 +39,7 @@ services:
     environment:
       PLAYLISTER_BASE_PATH: ${PLAYLISTER_BASE_PATH:-/}
       PLAYLISTER_HEALTH_MAX_AGE: ${PLAYLISTER_HEALTH_MAX_AGE:-1800}
+      PLAYLISTER_NOW_TTL: ${PLAYLISTER_NOW_TTL:-15}
     healthcheck:
       # fails also when the daemon does not fetch, see /api/v1/health for details
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]

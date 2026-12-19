@@ -6,6 +6,7 @@ import typing
 import zoneinfo
 
 import playlister.model as m
+from .. import now as nowplaying
 from . import model as apimodel
 from . import grammars
 
@@ -142,6 +143,26 @@ def plays_summary(query) -> apimodel.PlaysSummary:
     return apimodel.PlaysSummary(plays=plays, stations=stations, tracks=tracks, first_played=first, last_played=last)
 
 
+def station_now(entry: nowplaying.StationNow) -> apimodel.StationNow:
+    now = entry.now
+    interpret = track = None
+    if now is not None and now.interpret_name:
+        interpret = m.Interpret.get_or_none(m.Interpret.name_norm == m.normalize_name(now.interpret_name))
+    if interpret is not None and now.track_name:
+        track = m.Track.get_or_none(m.Track.interpret == interpret, m.Track.name_norm == m.normalize_name(now.track_name))
+
+    return apimodel.StationNow(
+        station=apimodel.Station.model_validate(entry.station, from_attributes=True),
+        status='unknown' if now is None else 'music' if now.track_name else 'no_music',
+        since=now.since if now else None,
+        track_name=now.track_name if now else None,
+        interpret_name=now.interpret_name if now else None,
+        interpret=apimodel.Interpret.model_validate(interpret, from_attributes=True) if interpret else None,
+        track=apimodel.Track(id=track.id, name=track.name, interpret=apimodel.Interpret(id=interpret.id, name=interpret.name))
+        if track else None,
+    )
+
+
 Pagination = typing.Annotated[PaginationQ, fastapi.Depends(PaginationQ)]
 Stats = typing.Annotated[StatsQ, fastapi.Depends(StatsQ)]
 SearchSortPlayed = search_sort("interpret", "track", "station", "start", "synced")
@@ -168,6 +189,20 @@ def health(request: fastapi.Request, response: fastapi.Response) -> apimodel.Hea
     if not ok:
         response.status_code = 503
     return apimodel.Health(ok=ok, max_age_seconds=int(max_age.total_seconds()), stations=stations)
+
+
+@router.get("/now")
+def now(request: fastapi.Request) -> list[apimodel.StationNow]:
+    """What the active stations are playing, asked from the source with a short cache"""
+    return [station_now(e) for e in request.app.state.now.get()]
+
+
+@router.get("/stations/{station_id}/now")
+def station_now_playing(station_id: int, request: fastapi.Request) -> apimodel.StationNow:
+    for entry in request.app.state.now.get():
+        if entry.station.id == station_id:
+            return station_now(entry)
+    raise fastapi.HTTPException(status_code=404, detail="Not found")
 
 
 @router.get("/stats/top-tracks")

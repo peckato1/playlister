@@ -62,6 +62,17 @@ class MonthPlays(pydantic.BaseModel):
     plays: int
 
 
+class StationNow(pydantic.BaseModel):
+    station: Station
+    status: typing.Literal['music', 'no_music', 'unknown']
+    since: datetime.datetime | None  # start of the track, or of the programme without music
+    track_name: str | None
+    interpret_name: str | None
+    # if already in the database
+    interpret: Interpret | None
+    track: Track | None
+
+
 class StationStatus(pydantic.BaseModel):
     id: int
     name: str

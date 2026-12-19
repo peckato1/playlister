@@ -13,10 +13,21 @@ import playlister.db
 import playlister.migrations
 from playlister import model
 from playlister.daemon import data
+from playlister.daemon.loaders import Loader
 from playlister.daemon.persist import DatabaseWriter
 
 
 T0 = datetime.datetime(2025, 2, 6, 12, 0, tzinfo=datetime.UTC)
+
+
+class NowTestLoader(Loader):
+    responses: dict[str, data.NowPlaying | Exception] = {}
+
+    def now(self):
+        res = self.responses[self.station.name]
+        if isinstance(res, Exception):
+            raise res
+        return res
 
 
 class TestApi(unittest.TestCase):
@@ -27,8 +38,9 @@ class TestApi(unittest.TestCase):
         db = playlister.db.open_database(path)
         with db:
             playlister.migrations.migrate(db)
-            station1 = model.Station.create(name='Radiožurnál', loader_class='L')
-            station2 = model.Station.create(name='Dvojka', loader_class='L')
+            station1 = model.Station.create(name='Radiožurnál', loader_class='NowTestLoader')
+            station2 = model.Station.create(name='Dvojka', loader_class='NowTestLoader')
+            model.Station.create(name='Vltava', loader_class='NowTestLoader', active=False)
             DatabaseWriter(db, station1).write(T0, [
                 data.Played(start=T0, interpret_name='ČECHOMOR', track_name='Proměny'),
                 data.Played(start=T0 + datetime.timedelta(minutes=5), interpret_name='A_B', track_name='X'),
@@ -67,7 +79,7 @@ class TestApi(unittest.TestCase):
         self.assertEqual(self.get('/api/v1/stations/2')['name'], 'Dvojka')
         self.assertEqual(self.get('/api/v1/interprets/2')['name'], 'A_B')
         self.assertEqual(self.get('/api/v1/tracks/2')['interpret']['name'], 'A_B')
-        self.assertEqual([e['id'] for e in self.get('/api/v1/stations')['data']], [1, 2])
+        self.assertEqual([e['id'] for e in self.get('/api/v1/stations')['data']], [1, 2, 3])
         self.assertEqual([e['id'] for e in self.get('/api/v1/interprets')['data']], [1, 2])
         self.assertEqual([e['id'] for e in self.get('/api/v1/interprets/1/tracks')['data']], [1])
         self.assertEqual([e['id'] for e in self.get('/api/v1/tracks')['data']], [1, 2])
@@ -84,9 +96,9 @@ class TestApi(unittest.TestCase):
     def test_sort(self):
         self.assertEqual(self.played_ids(sort='+synced;+start'), [(1, 1), (1, 2), (2, 1)])
         self.assertEqual([e['name'] for e in self.get('/api/v1/stations', sort='+station')['data']],
-                         ['Dvojka', 'Radiožurnál'])
+                         ['Dvojka', 'Radiožurnál', 'Vltava'])
         self.assertEqual([e['name'] for e in self.get('/api/v1/stations', sort='-station')['data']],
-                         ['Radiožurnál', 'Dvojka'])
+                         ['Vltava', 'Radiožurnál', 'Dvojka'])
 
     def test_readonly(self):
         with self.assertRaises(Exception):
@@ -194,6 +206,37 @@ class TestApi(unittest.TestCase):
         })
         self.get('/api/v1/tracks/99/summary', 404)
         self.get('/api/v1/interprets/99/summary', 404)
+
+    def test_now(self):
+        now = datetime.datetime.now(datetime.UTC)
+        NowTestLoader.responses = {
+            'Radiožurnál': data.NowPlaying(since=T0, updated_at=now, track_name='PROMĚNY', interpret_name='čechomor'),
+            'Dvojka': Loader.LoaderException('timeout'),
+        }
+        self.assertEqual(self.get('/api/v1/now'), [
+            {'station': {'id': 1, 'name': 'Radiožurnál', 'loader_interval': None, 'active': True, 'category': 'national'},
+             'status': 'music', 'since': '2025-02-06T12:00:00Z', 'track_name': 'PROMĚNY', 'interpret_name': 'čechomor',
+             'interpret': {'id': 1, 'name': 'ČECHOMOR'},
+             'track': {'id': 1, 'name': 'Proměny', 'interpret': {'id': 1, 'name': 'ČECHOMOR'}}},
+            {'station': {'id': 2, 'name': 'Dvojka', 'loader_interval': None, 'active': True, 'category': 'national'},
+             'status': 'unknown', 'since': None, 'track_name': None, 'interpret_name': None,
+             'interpret': None, 'track': None},
+        ])
+
+        # cached
+        NowTestLoader.responses['Dvojka'] = data.NowPlaying(since=T0, updated_at=now)
+        self.assertEqual(self.get('/api/v1/stations/2/now')['status'], 'unknown')
+
+        self.client.app.state.now.ttl = datetime.timedelta(0)
+        self.assertEqual(self.get('/api/v1/stations/2/now')['status'], 'no_music')
+        NowTestLoader.responses['Radiožurnál'] = data.NowPlaying(since=T0, updated_at=now, track_name='New',
+                                                                interpret_name='Čechomor')
+        res = self.get('/api/v1/stations/1/now')
+        self.assertEqual((res['status'], res['interpret']['id'], res['track']), ('music', 1, None))
+        # not updated by the source for a long time
+        NowTestLoader.responses['Dvojka'] = data.NowPlaying(since=T0, updated_at=T0)
+        self.assertEqual(self.get('/api/v1/stations/2/now')['status'], 'unknown')
+        self.get('/api/v1/stations/3/now', 404)  # inactive
 
     def test_health(self):
         res = self.get('/api/v1/health', 503)

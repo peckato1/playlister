@@ -26,6 +26,12 @@ class Loader(metaclass=abc.ABCMeta):
                 return subcls(station, interval, *args, **kwargs)
         raise ValueError(f"No Loader subclass with name '{cls_name}'")
 
+    @classmethod
+    def for_station(cls, station: model.Station):
+        """The station's loader, with the parameters stored in the database"""
+        params = model.LoaderParams.select().where(model.LoaderParams.station == station)
+        return cls.create(station.loader_class, station, station.loader_interval, **{p.key: p.value for p in params})
+
     def fetch(self, day: datetime.date, fetch_yesterday: bool) -> list[Played]:
         raise NotImplementedError()
 
