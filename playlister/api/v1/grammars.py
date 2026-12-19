@@ -122,11 +122,14 @@ class SortTransformer(lark.Transformer):
         return SortOperatorType[children[0].type]
 
 
-def parse(grammar_filename: str, transformer: lark.Transformer, inp: str):
-    parser = lark.Lark.open(grammar_filename, rel_to=__file__, parser="lalr")
+@functools.cache
+def _parser(grammar_filename: str) -> lark.Lark:
+    return lark.Lark.open(grammar_filename, rel_to=__file__, parser="lalr")
 
+
+def parse(grammar_filename: str, transformer: lark.Transformer, inp: str):
     try:
-        tree = parser.parse(inp)
+        tree = _parser(grammar_filename).parse(inp)
         return transformer.transform(tree)
     except lark.exceptions.UnexpectedInput as e:
         raise QueryError(f"Syntax error at position {e.column}") from e
