@@ -1,0 +1,103 @@
+import { useState } from 'react';
+import Box from '@mui/material/Box';
+import Paper from '@mui/material/Paper';
+import Typography from '@mui/material/Typography';
+import { useTheme } from '@mui/material/styles';
+import HeatLegend from './HeatLegend';
+import Loading from './Loading';
+import Section from './layout/Section';
+import { heatColor } from './heatScale';
+import { Params, useApi } from '../hooks/useApi';
+import { useWidth } from '../hooks/useWidth';
+
+interface HourPlays {
+  weekday: number;  // 0 is Monday
+  hour: number;
+  plays: number;
+}
+
+const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+const GAP = 2
+const LABELS_LEFT = 34
+const LABELS_TOP = 18
+const MIN_CELL = 8
+const MAX_CELL = 28
+const CELL_HEIGHT = 18
+
+function Grid({ data }: { data: HourPlays[] }) {
+  const theme = useTheme()
+  const [ref, width] = useWidth()
+  const [hovered, setHovered] = useState<{ weekday: number, hour: number, plays: number, x: number, y: number } | null>(null)
+
+  const plays = new Map(data.map(d => [d.weekday * 24 + d.hour, d.plays]))
+  const max = Math.max(0, ...data.map(d => d.plays))
+  const cell = Math.max(MIN_CELL, Math.min(MAX_CELL, Math.floor((width - LABELS_LEFT) / 24) - GAP))
+  const step = cell + GAP
+  const labelEvery = step >= 20 ? 3 : 6
+  const textStyle = { fill: theme.palette.text.secondary, fontSize: 11, fontFamily: theme.typography.fontFamily }
+
+  const cells = []
+  for (let weekday = 0; weekday < 7; weekday++) {
+    for (let hour = 0; hour < 24; hour++) {
+      const count = plays.get(weekday * 24 + hour) ?? 0
+      const x = LABELS_LEFT + hour * step
+      const y = LABELS_TOP + weekday * (CELL_HEIGHT + GAP)
+      cells.push(
+        <rect key={`${weekday}-${hour}`} x={x} y={y} width={cell} height={CELL_HEIGHT} rx={2} fill={heatColor(count, max)}
+          onMouseEnter={() => setHovered({ weekday, hour, plays: count, x: x + cell / 2, y })} />
+      )
+    }
+  }
+
+  return (
+    <Box ref={ref} sx={{ position: 'relative', width: '100%', overflowX: 'auto' }}>
+      {width > 0 && (
+        <svg width={LABELS_LEFT + 24 * step} height={LABELS_TOP + 7 * (CELL_HEIGHT + GAP)} role="img"
+          aria-label="Plays per weekday and hour of the day" onMouseLeave={() => setHovered(null)}>
+          {Array.from({ length: 24 / labelEvery }, (_, i) => i * labelEvery).map(hour => (
+            <text key={hour} x={LABELS_LEFT + hour * step} y={LABELS_TOP - 6} style={textStyle}>{hour}</text>
+          ))}
+          {WEEKDAYS.map((day, i) => (
+            <text key={day} x={0} y={LABELS_TOP + i * (CELL_HEIGHT + GAP) + CELL_HEIGHT / 2} dominantBaseline="middle" style={textStyle}>
+              {day.slice(0, 3)}
+            </text>
+          ))}
+          {cells}
+        </svg>
+      )}
+      {hovered && (
+        <Paper variant="elevation" elevation={3} sx={{
+          position: 'absolute', left: hovered.x, top: hovered.y - 8, transform: 'translate(-50%, -100%)',
+          px: 1.5, py: 0.75, pointerEvents: 'none', whiteSpace: 'nowrap',
+        }}>
+          <Typography variant="caption" color="text.secondary" component="div">
+            {WEEKDAYS[hovered.weekday]} {hovered.hour}:00–{hovered.hour + 1}:00
+          </Typography>
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            {hovered.plays === 0 ? 'Not played' : `${hovered.plays.toLocaleString()} ${hovered.plays === 1 ? 'play' : 'plays'}`}
+          </Typography>
+        </Paper>
+      )}
+      <HeatLegend note={max > 0 ? `busiest hour ${max.toLocaleString()} ${max === 1 ? 'play' : 'plays'}` : undefined} />
+    </Box>
+  )
+}
+
+interface Props {
+  resource: string;  // of the plays by hour
+  params?: Params;  // e.g. the period
+  subtitle?: string;
+}
+
+/** Plays per weekday and hour of the day as a grid, in Prague time */
+export default function HourGrid({ resource, params = {}, subtitle = 'Plays per weekday and hour of all time, Prague time' }: Props) {
+  const hours = useApi<HourPlays[]>(resource, params, { keepPrevious: true })
+
+  return (
+    <Section title="When it is played" subtitle={subtitle}>
+      {hours.isLoading ? <Loading /> : (hours.data ?? []).length === 0
+        ? <Typography color="text.secondary">Not played in this period.</Typography>
+        : <Box sx={{ opacity: hours.isPlaceholderData ? 0.6 : 1 }}><Grid data={hours.data!} /></Box>}
+    </Section>
+  )
+}

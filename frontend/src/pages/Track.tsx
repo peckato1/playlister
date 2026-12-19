@@ -1,5 +1,7 @@
 import { useParams } from 'react-router';
 import dayjs from 'dayjs';
+import Box from '@mui/material/Box';
+import HourGrid from '../components/HourGrid';
 import Link from '../components/Link';
 import MusicServiceLinks from '../components/MusicServiceLinks';
 import PlaysOverTime from '../components/PlaysOverTime';
@@ -32,7 +34,10 @@ export default function TrackPage() {
         resource={`/tracks/${trackId}/plays`}
         firstYear={summary.data?.first_played ? dayjs(summary.data.first_played).year() : undefined}
       />
-      <StationBars resource={`/tracks/${trackId}/plays-by-station`} />
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2, alignItems: 'start' }}>
+        <StationBars resource={`/tracks/${trackId}/plays-by-station`} />
+        <HourGrid resource={`/tracks/${trackId}/plays-by-hour`} />
+      </Box>
       <PlaysTable resource={`/tracks/${trackId}/played`} />
     </Page>
   )

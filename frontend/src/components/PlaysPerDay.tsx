@@ -10,6 +10,8 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import { useTheme } from '@mui/material/styles';
+import HeatLegend from './HeatLegend';
+import { NO_PLAYS, heatColor } from './heatScale';
 import { useWidth } from '../hooks/useWidth';
 import { DAY_FORMAT } from '../time';
 
@@ -18,22 +20,12 @@ export interface DayPlays {
   plays: number;
 }
 
-// one hue, light to dark; no plays is a neutral gray so that it is not read as a few
-const NO_PLAYS = '#EBEBE6'
-const RAMP = ['#C5CBF5', '#8F9AEC', '#5A6AE0', '#2E3DB0']
 const GAP = 2
 const LABELS_LEFT = 30
 const LABELS_TOP = 18
 const MIN_CELL = 9
 const MAX_CELL = 16
 const WEEKDAYS = ['Mon', '', 'Wed', '', 'Fri', '', '']
-
-/** 0 for no plays, 1 to RAMP.length by the share of the busiest day */
-function level(plays: number, max: number) {
-  if (plays <= 0) return 0
-  if (max <= RAMP.length) return plays
-  return Math.max(1, Math.ceil((plays / max) * RAMP.length))
-}
 
 export type Range = { first: dayjs.Dayjs, last: dayjs.Dayjs }  // inclusive days
 
@@ -78,7 +70,7 @@ export function Heatmap({ data, range }: { data: DayPlays[], range: Range }) {
     return (
       <rect
         key={key} x={x} y={y} width={cell} height={cell} rx={2}
-        fill={future ? 'transparent' : count === 0 ? NO_PLAYS : RAMP[level(count, max) - 1]}
+        fill={future ? 'transparent' : heatColor(count, max)}
         stroke={future ? NO_PLAYS : undefined}
         onMouseEnter={() => !future && setHovered({ day, plays: count, x: x + cell / 2, y })}
       />
@@ -113,14 +105,7 @@ export function Heatmap({ data, range }: { data: DayPlays[], range: Range }) {
           </Typography>
         </Paper>
       )}
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 1, fontSize: 12, color: 'text.secondary' }}>
-        <span>Fewer</span>
-        {[NO_PLAYS, ...RAMP].map(color => (
-          <Box key={color} sx={{ width: MIN_CELL + 2, height: MIN_CELL + 2, borderRadius: '2px', bgcolor: color }} />
-        ))}
-        <span>More</span>
-        {max > 0 && <span>· busiest day {max} {max === 1 ? 'play' : 'plays'}</span>}
-      </Box>
+      <HeatLegend note={max > 0 ? `busiest day ${max} ${max === 1 ? 'play' : 'plays'}` : undefined} />
     </Box>
   )
 }
