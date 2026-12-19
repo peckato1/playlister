@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import dayjs from 'dayjs';
 import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
@@ -64,6 +64,10 @@ export function Heatmap({ data, range }: { data: DayPlays[], range: Range }) {
   const svgHeight = LABELS_TOP + 7 * step
 
   const { days, months } = layoutDays(range, firstMonday, step)
+  // when it does not fit, e.g. on a phone, start at the most recent days
+  useLayoutEffect(() => {
+    if (ref.current) ref.current.scrollLeft = ref.current.scrollWidth
+  }, [ref, svgWidth, width])
   const cells = days.map(({ day, key, x, y }) => {
     const count = plays.get(key) ?? 0
     const future = day.isAfter(today)
@@ -80,23 +84,26 @@ export function Heatmap({ data, range }: { data: DayPlays[], range: Range }) {
   const textStyle = { fill: theme.palette.text.secondary, fontSize: 11, fontFamily: theme.typography.fontFamily }
 
   return (
-    <Box ref={ref} sx={{ position: 'relative', width: '100%', overflowX: 'auto' }}>
-      {width > 0 && (
-        <svg width={svgWidth} height={svgHeight} role="img" onMouseLeave={() => setHovered(null)}
-          aria-label={`Plays per day from ${range.first.format('D MMM YYYY')} to ${range.last.format('D MMM YYYY')}, the table view lists them`}>
-          {/* a partial first month gives way to the next one */}
-          {months.filter((m, i) => i + 1 >= months.length || months[i + 1].x - m.x >= 3 * step).map(m => (
-            <text key={m.key} x={m.x} y={LABELS_TOP - 6} style={textStyle}>{m.label}</text>
-          ))}
-          {WEEKDAYS.map((label, i) => label && (
-            <text key={label} x={0} y={LABELS_TOP + i * step + cell / 2} dominantBaseline="middle" style={textStyle}>{label}</text>
-          ))}
-          {cells}
-        </svg>
-      )}
+    // the tooltip and the legend outside of the scrolled box, which would clip them
+    <Box sx={{ position: 'relative', width: '100%' }}>
+      <Box ref={ref} sx={{ width: '100%', overflowX: 'auto' }}>
+        {width > 0 && (
+          <svg width={svgWidth} height={svgHeight} role="img" onMouseLeave={() => setHovered(null)}
+            aria-label={`Plays per day from ${range.first.format('D MMM YYYY')} to ${range.last.format('D MMM YYYY')}, the table view lists them`}>
+            {/* a partial first month gives way to the next one */}
+            {months.filter((m, i) => i + 1 >= months.length || months[i + 1].x - m.x >= 3 * step).map(m => (
+              <text key={m.key} x={m.x} y={LABELS_TOP - 6} style={textStyle}>{m.label}</text>
+            ))}
+            {WEEKDAYS.map((label, i) => label && (
+              <text key={label} x={0} y={LABELS_TOP + i * step + cell / 2} dominantBaseline="middle" style={textStyle}>{label}</text>
+            ))}
+            {cells}
+          </svg>
+        )}
+      </Box>
       {hovered && (
         <Paper variant="elevation" elevation={3} sx={{
-          position: 'absolute', left: hovered.x, top: hovered.y - 8, transform: 'translate(-50%, -100%)',
+          position: 'absolute', left: hovered.x - (ref.current?.scrollLeft ?? 0), top: hovered.y - 8, transform: 'translate(-50%, -100%)',
           px: 1.5, py: 0.75, pointerEvents: 'none', whiteSpace: 'nowrap',
         }}>
           <Typography variant="caption" color="text.secondary" component="div">{hovered.day.format('ddd D MMM YYYY')}</Typography>

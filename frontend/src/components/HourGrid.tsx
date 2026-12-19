@@ -50,24 +50,27 @@ function Grid({ data }: { data: HourPlays[] }) {
   }
 
   return (
-    <Box ref={ref} sx={{ position: 'relative', width: '100%', overflowX: 'auto' }}>
-      {width > 0 && (
-        <svg width={LABELS_LEFT + 24 * step} height={LABELS_TOP + 7 * (CELL_HEIGHT + GAP)} role="img"
-          aria-label="Plays per weekday and hour of the day" onMouseLeave={() => setHovered(null)}>
-          {Array.from({ length: 24 / labelEvery }, (_, i) => i * labelEvery).map(hour => (
-            <text key={hour} x={LABELS_LEFT + hour * step} y={LABELS_TOP - 6} style={textStyle}>{hour}</text>
-          ))}
-          {WEEKDAYS.map((day, i) => (
-            <text key={day} x={0} y={LABELS_TOP + i * (CELL_HEIGHT + GAP) + CELL_HEIGHT / 2} dominantBaseline="middle" style={textStyle}>
-              {day.slice(0, 3)}
-            </text>
-          ))}
-          {cells}
-        </svg>
-      )}
+    // the tooltip and the legend outside of the scrolled box, which would clip them
+    <Box sx={{ position: 'relative', width: '100%' }}>
+      <Box ref={ref} sx={{ width: '100%', overflowX: 'auto' }}>
+        {width > 0 && (
+          <svg width={LABELS_LEFT + 24 * step} height={LABELS_TOP + 7 * (CELL_HEIGHT + GAP)} role="img"
+            aria-label="Plays per weekday and hour of the day" onMouseLeave={() => setHovered(null)}>
+            {Array.from({ length: 24 / labelEvery }, (_, i) => i * labelEvery).map(hour => (
+              <text key={hour} x={LABELS_LEFT + hour * step} y={LABELS_TOP - 6} style={textStyle}>{hour}</text>
+            ))}
+            {WEEKDAYS.map((day, i) => (
+              <text key={day} x={0} y={LABELS_TOP + i * (CELL_HEIGHT + GAP) + CELL_HEIGHT / 2} dominantBaseline="middle" style={textStyle}>
+                {day.slice(0, 3)}
+              </text>
+            ))}
+            {cells}
+          </svg>
+        )}
+      </Box>
       {hovered && (
         <Paper variant="elevation" elevation={3} sx={{
-          position: 'absolute', left: hovered.x, top: hovered.y - 8, transform: 'translate(-50%, -100%)',
+          position: 'absolute', left: hovered.x - (ref.current?.scrollLeft ?? 0), top: hovered.y - 8, transform: 'translate(-50%, -100%)',
           px: 1.5, py: 0.75, pointerEvents: 'none', whiteSpace: 'nowrap',
         }}>
           <Typography variant="caption" color="text.secondary" component="div">

@@ -14,7 +14,7 @@ interface Tile {
 /** A row of headline numbers */
 export default function StatTiles({ tiles }: { tiles: Tile[] }) {
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 1.5 }}>
+    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 1.5 }}>
       {tiles.map(tile => (
         <Paper key={tile.label} sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
           <Typography variant="body2" color="text.secondary" sx={{ fontSize: 13 }}>{tile.label}</Typography>

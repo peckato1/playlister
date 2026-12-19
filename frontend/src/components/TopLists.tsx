@@ -59,7 +59,7 @@ function TopTable({ id, title, column, subtitle, extraColumn, empty = 'Nothing p
         <Typography color="text.secondary">{empty}</Typography>
       ) : (
         <>
-          <TableContainer>
+          <TableContainer sx={{ '& .MuiTableCell-root': { px: { xs: 1, sm: 2 } } }}>
             <Table size="small">
               <TableHead>
                 <TableRow>
