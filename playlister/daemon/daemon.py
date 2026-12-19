@@ -21,7 +21,7 @@ class PlaylisterDaemon:
         self.db = db
         self.scheduler = sched.scheduler(time.time, time.sleep)
 
-        with self.db:
+        with self.db.atomic():
             self.loaders = list(map(lambda s: self._create_loader(s), model.Station.select().execute()))
 
     @classmethod
@@ -59,13 +59,31 @@ class PlaylisterDaemon:
     def _loader_fetch(self, loader: Loader, date: datetime.date | None = None, fetch_yesterday: bool = True):
         now = datetime.datetime.now(datetime.UTC)
 
+        error = None
         try:
             fetch_date = date if date is not None else loader.today()
             logger.debug(f'Fetching data from {loader.station.name}, {fetch_date}')
             loader.fetch_and_persist(self.db, fetch_date, fetch_yesterday)
         except Loader.LoaderException as e:
             logger.exception(f'Failed to fetch data from {loader.station.name}: {e}')
+            error = f'{e}: {e.__cause__}' if e.__cause__ else str(e)
         except Exception as e:
             logger.exception(f'Unexpected error while fetching data from {loader.station.name}: {e}')
+            error = f'{type(e).__name__}: {e}'
+
+        # only the regular fetches report the status, not syncing of past days
+        if date is None:
+            self._set_status(loader.station, now, error)
 
         self._schedule_next(loader, now)
+
+    def _set_status(self, station: model.Station, time: datetime.datetime, error: str | None):
+        if error is None:
+            values = {model.Station.last_success_at: time}
+        else:
+            values = {model.Station.last_error_at: time, model.Station.last_error: error}
+
+        try:
+            model.Station.update(values).where(model.Station.id == station.id).execute()
+        except Exception:
+            logger.exception(f'Failed to store the fetch status of {station.name}')

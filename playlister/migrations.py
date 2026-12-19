@@ -55,6 +55,12 @@ MIGRATIONS: list[list[str]] = [
         'CREATE INDEX "trackplayed_station_id" ON "trackplayed" ("station_id")',
         'CREATE INDEX "trackplayed_track_id" ON "trackplayed" ("track_id")',
     ],
+    # 2: fetch status of stations
+    [
+        'ALTER TABLE "station" ADD COLUMN "last_success_at" DATETIME',
+        'ALTER TABLE "station" ADD COLUMN "last_error_at" DATETIME',
+        'ALTER TABLE "station" ADD COLUMN "last_error" TEXT',
+    ],
 ]
 
 

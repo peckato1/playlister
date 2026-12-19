@@ -60,6 +60,10 @@ class Station(BaseModel):
     name = peewee.CharField(unique=True)
     loader_class = peewee.CharField()
     loader_interval = IntervalField(null=True)  # Default daemon interval if not set by loader
+    # status of the daemon's fetches
+    last_success_at = UTCDateTimeField(null=True)
+    last_error_at = UTCDateTimeField(null=True)
+    last_error = peewee.TextField(null=True)
 
 
 class LoaderParams(BaseModel):
