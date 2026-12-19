@@ -73,6 +73,9 @@ const theme = createTheme({
     MuiOutlinedInput: {
       styleOverrides: {
         root: { backgroundColor: '#FFFFFF', '& .MuiOutlinedInput-notchedOutline': { borderColor: control } },
+        // 44px high like the buttons
+        input: { paddingBlock: 11 },
+        inputSizeSmall: { paddingBlock: 8.5 },
       },
     },
     MuiTableCell: {
