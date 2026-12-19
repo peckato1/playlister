@@ -59,21 +59,19 @@ def search_sort(*fields: str):
     return typing.Annotated[SearchSortQ, fastapi.Depends(SearchSortQ)]
 
 
-class StatsQ:
-    """Filters of the statistics endpoints"""
+class PeriodQ:
+    """Plays since and until a time, optionally of one station"""
 
     def __init__(self,
                  since: datetime.datetime | None = None,
                  until: datetime.datetime | None = None,
-                 station: int | None = None,
-                 limit: typing.Annotated[int, fastapi.Query(ge=1, le=500)] = 50):
+                 station: int | None = None):
         for name, value in (('since', since), ('until', until)):
             if value is not None and value.tzinfo is None:
                 raise fastapi.HTTPException(status_code=400, detail=f"'{name}' must include a timezone")
         self.since = since
         self.until = until
         self.station = station
-        self.limit = limit
 
     def __call__(self, query):
         if self.since is not None:
@@ -85,8 +83,29 @@ class StatsQ:
         return query
 
 
-# months of the statistics are in local time of the radios
+class StatsQ(PeriodQ):
+    """Filters of the statistics endpoints"""
+
+    def __init__(self,
+                 since: datetime.datetime | None = None,
+                 until: datetime.datetime | None = None,
+                 station: int | None = None,
+                 limit: typing.Annotated[int, fastapi.Query(ge=1, le=500)] = 50):
+        super().__init__(since, until, station)
+        self.limit = limit
+
+
+# months and days of the statistics are in local time of the radios
 STATS_TIMEZONE = zoneinfo.ZoneInfo('Europe/Prague')
+
+
+def plays_by_day(query) -> list[apimodel.DayPlays]:
+    """Plays per day, only the days with plays"""
+    counts: dict[datetime.date, int] = {}
+    for (start,) in query.select(m.TrackPlayed.start).tuples():
+        day = start.astimezone(STATS_TIMEZONE).date()
+        counts[day] = counts.get(day, 0) + 1
+    return [apimodel.DayPlays(day=day, plays=plays) for day, plays in sorted(counts.items())]
 
 
 def plays_by_month(query, station: int | None) -> list[apimodel.MonthPlays]:
@@ -165,6 +184,7 @@ def station_now(entry: nowplaying.StationNow) -> apimodel.StationNow:
 
 Pagination = typing.Annotated[PaginationQ, fastapi.Depends(PaginationQ)]
 Stats = typing.Annotated[StatsQ, fastapi.Depends(StatsQ)]
+Period = typing.Annotated[PeriodQ, fastapi.Depends(PeriodQ)]
 SearchSortPlayed = search_sort("interpret", "track", "station", "start", "synced")
 SearchSortStation = search_sort("station")
 SearchSortInterpret = search_sort("interpret")
@@ -340,6 +360,11 @@ def interpret_plays_by_month(interpret_id: int, station: int | None = None) -> l
     return plays_by_month(m.TrackPlayed.select().join(m.Track).where(m.Track.interpret == interpret_id), station)
 
 
+@router.get("/interprets/{interpret_id}/plays-by-day")
+def interpret_plays_by_day(interpret_id: int, period: Period) -> list[apimodel.DayPlays]:
+    return plays_by_day(period(m.TrackPlayed.select().join(m.Track).where(m.Track.interpret == interpret_id)))
+
+
 @router.get("/interprets/{interpret_id}/summary")
 def interpret_summary(interpret_id: int) -> apimodel.PlaysSummary:
     m.Interpret.get_by_id(interpret_id)
@@ -371,6 +396,11 @@ def track_played(track_id: int, pagination: Pagination, search: SearchSortPlayed
 @router.get("/tracks/{track_id}/plays-by-month")
 def track_plays_by_month(track_id: int, station: int | None = None) -> list[apimodel.MonthPlays]:
     return plays_by_month(m.TrackPlayed.select().where(m.TrackPlayed.track == track_id), station)
+
+
+@router.get("/tracks/{track_id}/plays-by-day")
+def track_plays_by_day(track_id: int, period: Period) -> list[apimodel.DayPlays]:
+    return plays_by_day(period(m.TrackPlayed.select().where(m.TrackPlayed.track == track_id)))
 
 
 @router.get("/tracks/{track_id}/summary")

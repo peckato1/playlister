@@ -195,6 +195,25 @@ class TestApi(unittest.TestCase):
         self.assertEqual(self.get('/api/v1/interprets/1/plays-by-month', station=2)[0], {'month': '2025-02', 'plays': 1})
         self.assertEqual(self.get('/api/v1/tracks/1/plays-by-month', station=999), [])
 
+    def test_playsByDay(self):
+        db = playlister.db.open_database(self.path)
+        with db:
+            DatabaseWriter(db, model.Station.get_by_id(1)).write(T0, [
+                # in Prague already the next day
+                data.Played(start=datetime.datetime(2025, 2, 6, 23, 30, tzinfo=datetime.UTC),
+                            interpret_name='ČECHOMOR', track_name='Proměny'),
+            ])
+
+        self.assertEqual(self.get('/api/v1/tracks/1/plays-by-day'), [
+            {'day': '2025-02-06', 'plays': 2},
+            {'day': '2025-02-07', 'plays': 1},
+        ])
+        self.assertEqual(self.get('/api/v1/tracks/1/plays-by-day', station=2), [{'day': '2025-02-06', 'plays': 1}])
+        self.assertEqual(self.get('/api/v1/interprets/1/plays-by-day', since='2025-02-06T12:30:00Z',
+                                  until='2025-02-07T00:00:00+01:00'), [{'day': '2025-02-06', 'plays': 1}])
+        self.assertEqual(self.get('/api/v1/interprets/2/plays-by-day'), [{'day': '2025-02-06', 'plays': 1}])
+        self.get('/api/v1/tracks/1/plays-by-day', 400, since='2025-02-06T12:30:00')
+
     def test_summary(self):
         self.assertEqual(self.get('/api/v1/interprets/1/summary'), {
             'plays': 2, 'stations': 2, 'tracks': 1,

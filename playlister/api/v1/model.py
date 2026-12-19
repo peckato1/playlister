@@ -49,6 +49,11 @@ class SearchResult(pydantic.BaseModel):
     tracks: list[TrackPlays]
 
 
+class DayPlays(pydantic.BaseModel):
+    day: datetime.date
+    plays: int
+
+
 class PlaysSummary(pydantic.BaseModel):
     plays: int
     stations: int  # on which it was played
