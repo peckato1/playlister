@@ -6,11 +6,13 @@ import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import DayPicker from '../components/DayPicker';
+import HourGrid from '../components/HourGrid';
 import Loading from '../components/Loading';
 import OnAirBadge from '../components/OnAirBadge';
+import StationProfile from '../components/StationProfile';
 import TimeJump from '../components/TimeJump';
 import TopLists, { PeriodToggle } from '../components/TopLists';
-import { PERIODS, usePeriod } from '../period';
+import { PERIODS, sinceOf, usePeriod } from '../period';
 import TrackName from '../components/TrackName';
 import Page from '../components/layout/Page';
 import PageHeader from '../components/layout/PageHeader';
@@ -224,7 +226,14 @@ function MostPlayed({ stationId }: { stationId: string }) {
         <PeriodToggle value={period} onChange={setPeriod} />
         <Typography variant="body2" color="text.secondary">Most played {PERIODS[period].text}</Typography>
       </Paper>
+      <StationProfile station={Number(stationId)} period={period} />
       <TopLists period={period} station={Number(stationId)} />
+      <HourGrid
+        resource={`/stations/${stationId}/plays-by-hour`}
+        params={{ since: sinceOf(period) }}
+        title="When it plays music"
+        subtitle={`Plays per weekday and hour ${PERIODS[period].text}, Prague time`}
+      />
     </>
   )
 }

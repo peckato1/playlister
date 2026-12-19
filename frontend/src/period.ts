@@ -1,4 +1,5 @@
 import { useSearchParams } from 'react-router';
+import dayjs from 'dayjs';
 
 export const PERIODS = {
   week: { label: '7 days', text: 'in the last 7 days', days: 7 },
@@ -19,4 +20,11 @@ export function usePeriod(): [Period, (period: Period) => void] {
     return params
   }, { replace: true })
   return [period, setPeriod]
+}
+
+/** Start of the period, undefined for all time; rounded to the hour so that the parameters, and hence the cache key,
+ * stay stable for a while */
+export function sinceOf(period: Period) {
+  const days = PERIODS[period].days
+  return days ? dayjs().startOf('hour').subtract(days, 'day').toISOString() : undefined
 }

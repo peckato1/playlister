@@ -86,15 +86,18 @@ function Grid({ data }: { data: HourPlays[] }) {
 interface Props {
   resource: string;  // of the plays by hour
   params?: Params;  // e.g. the period
+  title?: string;
   subtitle?: string;
 }
 
 /** Plays per weekday and hour of the day as a grid, in Prague time */
-export default function HourGrid({ resource, params = {}, subtitle = 'Plays per weekday and hour of all time, Prague time' }: Props) {
+export default function HourGrid({
+  resource, params = {}, title = 'When it is played', subtitle = 'Plays per weekday and hour of all time, Prague time',
+}: Props) {
   const hours = useApi<HourPlays[]>(resource, params, { keepPrevious: true })
 
   return (
-    <Section title="When it is played" subtitle={subtitle}>
+    <Section title={title} subtitle={subtitle}>
       {hours.isLoading ? <Loading /> : (hours.data ?? []).length === 0
         ? <Typography color="text.secondary">Not played in this period.</Typography>
         : <Box sx={{ opacity: hours.isPlaceholderData ? 0.6 : 1 }}><Grid data={hours.data!} /></Box>}
