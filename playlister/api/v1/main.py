@@ -258,6 +258,12 @@ def top_interprets(stats: Stats) -> list[apimodel.InterpretPlays]:
                                    plays=row.plays) for row in query]
 
 
+@router.get("/stats/summary")
+def stats_summary(period: Period) -> apimodel.PlaysSummary:
+    """Plays, stations and different tracks in the period, of all stations or one"""
+    return plays_summary(period(m.TrackPlayed.select()))
+
+
 @router.get("/search")
 def search(q: typing.Annotated[str, fastapi.Query(min_length=1, max_length=200)],
            limit: typing.Annotated[int, fastapi.Query(ge=1, le=50)] = 5) -> apimodel.SearchResult:
