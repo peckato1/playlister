@@ -1,3 +1,4 @@
+import datetime
 import fastapi
 import math
 import typing
@@ -60,6 +61,26 @@ SearchSortPlayed = search_sort("interpret", "track", "station", "start", "synced
 SearchSortStation = search_sort("station")
 SearchSortInterpret = search_sort("interpret")
 SearchSortTrack = search_sort("interpret", "track")
+
+
+@router.get("/health", responses={503: {"description": "Some station was not fetched successfully recently"}})
+def health(request: fastapi.Request, response: fastapi.Response) -> apimodel.Health:
+    max_age: datetime.timedelta = request.app.state.health_max_age
+    now = datetime.datetime.now(datetime.UTC)
+
+    stations = [apimodel.StationStatus(
+        id=s.id,
+        name=s.name,
+        ok=s.last_success_at is not None and now - s.last_success_at <= max_age,
+        last_success_at=s.last_success_at,
+        last_error_at=s.last_error_at,
+        last_error=s.last_error,
+    ) for s in m.Station.select().order_by(m.Station.id)]
+
+    ok = len(stations) > 0 and all(s.ok for s in stations)
+    if not ok:
+        response.status_code = 503
+    return apimodel.Health(ok=ok, max_age_seconds=int(max_age.total_seconds()), stations=stations)
 
 
 @router.get("/played")

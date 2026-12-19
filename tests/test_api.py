@@ -1,6 +1,7 @@
 import datetime
 import os
 import pathlib
+import sqlite3
 import tempfile
 import unittest
 import unittest.mock
@@ -21,7 +22,7 @@ T0 = datetime.datetime(2025, 2, 6, 12, 0, tzinfo=datetime.UTC)
 class TestApi(unittest.TestCase):
     def setUp(self):
         self.tmpdir = tempfile.TemporaryDirectory()
-        path = str(pathlib.Path(self.tmpdir.name) / 'test.sqlite')
+        self.path = path = str(pathlib.Path(self.tmpdir.name) / 'test.sqlite')
 
         db = playlister.db.open_database(path)
         with db:
@@ -113,6 +114,29 @@ class TestApi(unittest.TestCase):
         self.get('/api/v1/played', 400, query='start>=2025-19-01T00:00:00Z')
         self.get('/api/v1/stations', 400, query='track~=x')  # not joined in this endpoint
         self.get('/api/v1/interprets', 400, sort='+track')
+
+    def test_health(self):
+        res = self.get('/api/v1/health', 503)
+        self.assertEqual(res['ok'], False)
+        self.assertEqual(res['max_age_seconds'], 1800)
+        self.assertEqual([s['ok'] for s in res['stations']], [False, False])
+
+        now = datetime.datetime.now(datetime.UTC)
+        self.set_status(1, last_success_at=now - datetime.timedelta(minutes=5))
+        self.set_status(2, last_success_at=now - datetime.timedelta(hours=1), last_error_at=now, last_error='boom')
+        res = self.get('/api/v1/health', 503)
+        self.assertEqual([(s['ok'], s['last_error']) for s in res['stations']], [(True, None), (False, 'boom')])
+
+        self.set_status(2, last_success_at=now)
+        self.assertEqual(self.get('/api/v1/health')['ok'], True)
+
+    def set_status(self, station_id, **values):
+        # the models are bound to the read-only database of the app
+        with sqlite3.connect(self.path) as conn:
+            for key, value in values.items():
+                if isinstance(value, datetime.datetime):
+                    value = model.UTCDateTimeField().db_value(value)
+                conn.execute(f'UPDATE station SET {key} = ? WHERE id = ?', (value, station_id))
 
     def test_notFound(self):
         self.get('/api/v1/stations/999', 404)

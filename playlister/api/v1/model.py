@@ -32,6 +32,21 @@ class TrackPlayed(pydantic.BaseModel):
     track: Track
 
 
+class StationStatus(pydantic.BaseModel):
+    id: int
+    name: str
+    ok: bool
+    last_success_at: datetime.datetime | None
+    last_error_at: datetime.datetime | None
+    last_error: str | None
+
+
+class Health(pydantic.BaseModel):
+    ok: bool
+    max_age_seconds: int
+    stations: typing.List[StationStatus]
+
+
 class PaginatedResponseMeta(pydantic.BaseModel):
     total: int
     page: int

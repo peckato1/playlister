@@ -5,6 +5,8 @@
 #   PLAYLISTER_LISTEN     host address and port of the web UI, default 127.0.0.1:8771
 #   PLAYLISTER_BASE_PATH  path the browser sees the app at, when a reverse proxy strips a prefix, default /
 #   PLAYLISTER_LOG_LEVEL  daemon log level, default info
+#   PLAYLISTER_HEALTH_MAX_AGE  seconds a station may go without a successful fetch
+#                              before the health check fails, default 1800
 
 name: playlister
 
@@ -35,7 +37,10 @@ services:
       - ${PLAYLISTER_LISTEN:-127.0.0.1:8771}:8000
     environment:
       PLAYLISTER_BASE_PATH: ${PLAYLISTER_BASE_PATH:-/}
+      PLAYLISTER_HEALTH_MAX_AGE: ${PLAYLISTER_HEALTH_MAX_AGE:-1800}
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/stations?limit=1')"]
+      # fails also when the daemon does not fetch, see /api/v1/health for details
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
       interval: 1m
       timeout: 5s
+      start_period: 3m

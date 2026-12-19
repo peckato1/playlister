@@ -16,6 +16,11 @@ The web UI listens on `127.0.0.1:8771`; see the top of `compose.yaml` for the va
 the image tag, or the path when the app runs behind a reverse proxy under a prefix
 (e.g. `PLAYLISTER_BASE_PATH=/playlister` when the proxy maps `/playlister/` to the container's `/`).
 
+`/api/v1/health` responds 503 when some station has not been fetched successfully for
+`PLAYLISTER_HEALTH_MAX_AGE` (30 minutes by default) and lists the last error of each station.
+The API container's health check uses it, so `podman ps` shows the stack as unhealthy;
+point an external monitor at it to get notified.
+
 To build the image locally instead of pulling it from ghcr.io, run `podman compose up -d --build`.
 
 To fetch older days (YYYY-MM-DD, up to today when the end is omitted):

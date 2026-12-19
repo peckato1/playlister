@@ -1,3 +1,4 @@
+import datetime
 import fastapi
 import fastapi.responses
 import os
@@ -14,6 +15,8 @@ def create_app(db_path: str | None = None):
     playlister.db.open_database(db_path, readonly=True)
 
     app = fastapi.FastAPI(redirect_slashes=False)
+    # how long a station may go without a successful fetch before the health check fails
+    app.state.health_max_age = datetime.timedelta(seconds=int(os.environ.get('PLAYLISTER_HEALTH_MAX_AGE', 1800)))
 
     @app.exception_handler(peewee.DoesNotExist)
     def not_found(request, exc):
