@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes } from "react-router";
 import SiteBar from './components/Bar';
 import { Container } from '@mui/material';
+import { BASE_PATH } from './config';
 
 import Home from './pages/Home';
 import StationDashboard from './pages/StationDashboard';
@@ -18,7 +19,7 @@ function App() {
   return (
     <>
       <Container maxWidth={false}>
-        <BrowserRouter basename="/playlister">
+        <BrowserRouter basename={BASE_PATH}>
           <SiteBar />
           <Container maxWidth={false} sx={{
               mt: 2,
