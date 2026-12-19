@@ -130,6 +130,18 @@ def plays_of(column, ids: list[int]) -> dict[int, int]:
     return dict(query.tuples())
 
 
+def plays_summary(query) -> apimodel.PlaysSummary:
+    plays, stations, tracks, first, last = query.select(
+        peewee.fn.COUNT(m.TrackPlayed.start),
+        peewee.fn.COUNT(m.TrackPlayed.station.distinct()),
+        peewee.fn.COUNT(m.TrackPlayed.track.distinct()),
+        peewee.fn.MIN(m.TrackPlayed.start),
+        peewee.fn.MAX(m.TrackPlayed.start),
+    ).tuples().get()
+    # peewee converts MIN and MAX of the field to datetimes
+    return apimodel.PlaysSummary(plays=plays, stations=stations, tracks=tracks, first_played=first, last_played=last)
+
+
 Pagination = typing.Annotated[PaginationQ, fastapi.Depends(PaginationQ)]
 Stats = typing.Annotated[StatsQ, fastapi.Depends(StatsQ)]
 SearchSortPlayed = search_sort("interpret", "track", "station", "start", "synced")
@@ -293,6 +305,12 @@ def interpret_plays_by_month(interpret_id: int, station: int | None = None) -> l
     return plays_by_month(m.TrackPlayed.select().join(m.Track).where(m.Track.interpret == interpret_id), station)
 
 
+@router.get("/interprets/{interpret_id}/summary")
+def interpret_summary(interpret_id: int) -> apimodel.PlaysSummary:
+    m.Interpret.get_by_id(interpret_id)
+    return plays_summary(m.TrackPlayed.select().join(m.Track).where(m.Track.interpret == interpret_id))
+
+
 @router.get("/tracks")
 def tracks(pagination: Pagination, search: SearchSortTrack) -> apimodel.PaginatedResponse[apimodel.Track]:
     return pagination(search(m.Track.select(m.Track, m.Interpret).join(m.Interpret)))
@@ -318,3 +336,9 @@ def track_played(track_id: int, pagination: Pagination, search: SearchSortPlayed
 @router.get("/tracks/{track_id}/plays-by-month")
 def track_plays_by_month(track_id: int, station: int | None = None) -> list[apimodel.MonthPlays]:
     return plays_by_month(m.TrackPlayed.select().where(m.TrackPlayed.track == track_id), station)
+
+
+@router.get("/tracks/{track_id}/summary")
+def track_summary(track_id: int) -> apimodel.PlaysSummary:
+    m.Track.get_by_id(track_id)
+    return plays_summary(m.TrackPlayed.select().where(m.TrackPlayed.track == track_id))

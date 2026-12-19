@@ -183,6 +183,18 @@ class TestApi(unittest.TestCase):
         self.assertEqual(self.get('/api/v1/interprets/1/plays-by-month', station=2)[0], {'month': '2025-02', 'plays': 1})
         self.assertEqual(self.get('/api/v1/tracks/1/plays-by-month', station=999), [])
 
+    def test_summary(self):
+        self.assertEqual(self.get('/api/v1/interprets/1/summary'), {
+            'plays': 2, 'stations': 2, 'tracks': 1,
+            'first_played': '2025-02-06T12:00:00Z', 'last_played': '2025-02-06T13:00:00Z',
+        })
+        self.assertEqual(self.get('/api/v1/tracks/2/summary'), {
+            'plays': 1, 'stations': 1, 'tracks': 1,
+            'first_played': '2025-02-06T12:05:00Z', 'last_played': '2025-02-06T12:05:00Z',
+        })
+        self.get('/api/v1/tracks/99/summary', 404)
+        self.get('/api/v1/interprets/99/summary', 404)
+
     def test_health(self):
         res = self.get('/api/v1/health', 503)
         self.assertEqual(res['ok'], False)
