@@ -3,7 +3,7 @@ procs:
     cmd: ["npm", "run", "dev"]
     cwd: frontend
   api:
-    cmd: ["uvicorn", "--reload", "playlister.api:app"]
+    cmd: ["uvicorn", "--reload", "--factory", "playlister.api:create_app"]
     env: &env
       VIRTUAL_ENV: .venv
       PATH: ".venv/bin:$PATH"

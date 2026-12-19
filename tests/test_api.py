@@ -1,0 +1,84 @@
+import datetime
+import pathlib
+import tempfile
+import unittest
+
+import fastapi.testclient
+
+import playlister.api
+import playlister.db
+from playlister import model
+from playlister.daemon import data
+from playlister.daemon.persist import DatabaseWriter
+
+
+T0 = datetime.datetime(2025, 2, 6, 12, 0, tzinfo=datetime.UTC)
+
+
+class TestApi(unittest.TestCase):
+    def setUp(self):
+        self.tmpdir = tempfile.TemporaryDirectory()
+        path = str(pathlib.Path(self.tmpdir.name) / 'test.sqlite')
+
+        db = playlister.db.open_database(path)
+        with db:
+            playlister.db.create_schema(db)
+            station1 = model.Station.create(name='Radiožurnál', loader_class='L')
+            station2 = model.Station.create(name='Dvojka', loader_class='L')
+            DatabaseWriter(db, station1).write(T0, [
+                data.Played(start=T0, interpret_name='ČECHOMOR', track_name='Proměny'),
+                data.Played(start=T0 + datetime.timedelta(minutes=5), interpret_name='A_B', track_name='X'),
+            ])
+            DatabaseWriter(db, station2).write(T0, [
+                data.Played(start=T0 + datetime.timedelta(hours=1), interpret_name='Čechomor', track_name='PROMĚNY'),
+            ])
+
+        self.client = fastapi.testclient.TestClient(playlister.api.create_app(path))
+
+    def tearDown(self):
+        self.tmpdir.cleanup()
+
+    def get(self, url, status_code=200, **params):
+        r = self.client.get(url, params=params)
+        self.assertEqual(r.status_code, status_code, r.text)
+        return r.json()
+
+    def played_ids(self, url='/v1/played', **params):
+        return [(e['station']['id'], e['track']['id']) for e in self.get(url, **params)['data']]
+
+    def test_played(self):
+        res = self.get('/v1/played')
+        self.assertEqual(res['pagination'], {'total': 3, 'page': 1, 'last_page': 1, 'limit': 500})
+        self.assertEqual(res['data'][0], {
+            'start': '2025-02-06T13:00:00Z',
+            'synced_at': '2025-02-06T12:00:00Z',
+            'station': {'id': 2, 'name': 'Dvojka', 'loader_interval': None},
+            'track': {'id': 1, 'name': 'Proměny', 'interpret': {'id': 1, 'name': 'ČECHOMOR'}},
+        })
+
+    def test_endpoints(self):
+        self.assertEqual(self.played_ids('/v1/stations/1/played'), [(1, 2), (1, 1)])
+        self.assertEqual(self.played_ids('/v1/interprets/1/played'), [(2, 1), (1, 1)])
+        self.assertEqual(self.played_ids('/v1/tracks/2/played'), [(1, 2)])
+        self.assertEqual(self.get('/v1/stations/2')['name'], 'Dvojka')
+        self.assertEqual(self.get('/v1/interprets/2')['name'], 'A_B')
+        self.assertEqual(self.get('/v1/tracks/2')['interpret']['name'], 'A_B')
+        self.assertEqual([e['id'] for e in self.get('/v1/stations')['data']], [1, 2])
+        self.assertEqual([e['id'] for e in self.get('/v1/interprets')['data']], [1, 2])
+        self.assertEqual([e['id'] for e in self.get('/v1/interprets/1/tracks')['data']], [1])
+        self.assertEqual([e['id'] for e in self.get('/v1/tracks')['data']], [1, 2])
+
+    def test_pagination(self):
+        res = self.get('/v1/played', limit=2, page=2)
+        self.assertEqual(res['pagination'], {'total': 3, 'page': 2, 'last_page': 2, 'limit': 2})
+        self.assertEqual(len(res['data']), 1)
+
+    def test_sort(self):
+        self.assertEqual([e['name'] for e in self.get('/v1/stations', sort='+station')['data']],
+                         ['Dvojka', 'Radiožurnál'])
+        self.assertEqual([e['name'] for e in self.get('/v1/stations', sort='-station')['data']],
+                         ['Radiožurnál', 'Dvojka'])
+
+    def test_readonly(self):
+        with self.assertRaises(Exception):
+            model.Station.create(name='x', loader_class='L')
