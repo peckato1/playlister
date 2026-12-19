@@ -18,17 +18,11 @@ def _date_range(start_date: datetime.date, end_date: datetime.date):
 class PlaylisterDaemon:
     DEFAULT_FETCH_INTERVAL = datetime.timedelta(minutes=5)
 
-    def __init__(self, database_host, database_port, database_user, database_password, database_name):
-        self.db = peewee.PostgresqlDatabase(
-            database_name,
-            user=database_user,
-            password=database_password,
-            host=database_host,
-            port=database_port)
+    def __init__(self, db: peewee.Database):
+        self.db = db
         self.scheduler = sched.scheduler(time.time, time.sleep)
 
         with self.db:
-            model.bind_models(self.db)
             self.loaders = list(map(lambda s: self._create_loader(s), model.Station.select().execute()))
 
     @classmethod

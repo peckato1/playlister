@@ -29,7 +29,7 @@ class Loader(metaclass=abc.ABCMeta):
         raise NotImplementedError()
 
     def fetch_and_persist(self, db: peewee.Database, day: datetime.date, fetch_yesterday: bool):
-        sync_time = datetime.datetime.now()
+        sync_time = datetime.datetime.now(datetime.UTC)
 
         tracks = self.fetch(day, fetch_yesterday)
         logger.debug(f'Fetched {len(tracks)} tracks from {self.station.name}')

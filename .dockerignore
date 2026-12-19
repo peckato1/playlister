@@ -6,3 +6,5 @@ frontend/node_modules
 dist
 .secrets.env
 .git
+*.sqlite
+*.sqlite-*

@@ -5,6 +5,7 @@ import os
 import sys
 
 import playlister
+import playlister.db
 
 
 def parse_date(date_str):
@@ -28,11 +29,7 @@ def param(arg, env_var, default=None):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Playlister daemon')
     parser.add_argument('--log-level', help='Log level, info by default', choices=['trace', 'debug', 'info', 'warning', 'error', 'critical'])
-    parser.add_argument('--db-host', help='Database host')
-    parser.add_argument('--db-port', type=int, help='Database port', default=5432)
-    parser.add_argument('--db-user', help='Database user')
-    parser.add_argument('--db-password', help='Database password')
-    parser.add_argument('--db-name', help='Database name')
+    parser.add_argument('--db-path', help='Path to the SQLite database file')
 
     parser.add_argument('--sync-date-end', action='store', help='End date for sync', type=parse_date, required=False)
     parser.add_argument('--sync-date-start', action='store', help='Start date for sync',  type=parse_date, required="--sync-date-end" in sys.argv)
@@ -42,11 +39,10 @@ if __name__ == '__main__':
     loguru.logger.remove()
     loguru.logger.add(sys.stderr, level=param(args.log_level, 'PLAYLISTER_LOG_LEVEL', 'info').upper())
 
-    daemon = playlister.PlaylisterDaemon(database_host=param(args.db_host, 'PLAYLISTER_DB_HOST'),
-                                         database_port=param(args.db_port, 'PLAYLISTER_DB_PORT', 5432),
-                                         database_user=param(args.db_user, 'PLAYLISTER_DB_USER'),
-                                         database_password=param(args.db_password, 'PLAYLISTER_DB_PASSWORD'),
-                                         database_name=param(args.db_name, 'PLAYLISTER_DB_NAME'))
+    db = playlister.db.open_database(param(args.db_path, 'PLAYLISTER_DB_PATH'))
+    playlister.db.create_schema(db)
+
+    daemon = playlister.PlaylisterDaemon(db)
 
     if args.sync_date_start is None and args.sync_date_end is None:
         sys.exit(daemon.run())

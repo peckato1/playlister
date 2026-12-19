@@ -10,7 +10,7 @@ RUN \
 FROM alpine:3.21
 ADD ./requirements.txt /requirements.txt
 RUN \
-    apk add --no-cache nginx python3 py3-pip py3-psycopg2 py3-aiopg && \
+    apk add --no-cache nginx python3 py3-pip && \
     pip install -r /requirements.txt --break-system-packages && \
     rm /requirements.txt
 

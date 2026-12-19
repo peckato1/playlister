@@ -3,10 +3,11 @@ procs:
     cmd: ["npm", "run", "dev"]
     cwd: frontend
   api:
-    cmd: ["fastapi", "dev", "playlister/api/__init__.py"]
+    cmd: ["uvicorn", "--reload", "playlister.api:app"]
     env: &env
       VIRTUAL_ENV: .venv
       PATH: ".venv/bin:$PATH"
+      PLAYLISTER_DB_PATH: playlister.sqlite
   daemon:
     cmd: ["python", "playlister.py", "--log-level", "trace"]
     env: *env

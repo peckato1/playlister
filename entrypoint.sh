@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 
-fastapi run ./playlister/api/__init__.py --root-path /api &
+uvicorn playlister.api:app --root-path /api &
 nginx
 python3 ./playlister.py
 

@@ -1,42 +1,14 @@
 volumes:
-  pgdata:
+  data:
 
 services:
-  postgres:
-    image: postgres:17.2
-    restart: always
-    shm_size: 128mb
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-      - ./db/init.sh:/docker-entrypoint-initdb.d/init.sh
-    ports:
-      - 5432
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_DB: playlister
-      POSTGRES_PLAYLISTER_USER: playlister
-      POSTGRES_READONLY_USER: readonly
-      # POSTGRES_PASSWORD: <secret>
-      # POSTGRES_PLAYLISTER_PASSWORD: <secret>
-      # POSTGRES_READONLY_PASSWORD: <secret>
-    env_file:
-      - .secrets.env
-
   playlister:
     image: ghcr.io/peckato1/playlister:${PLAYLISTER_VERSION}
     restart: always
     ports:
       - 8771:80
-    depends_on:
-      - postgres
+    volumes:
+      - data:/data
     environment:
-      PLAYLISTER_DB_HOST: postgres
-      PLAYLISTER_DB_PORT: 5432
-      PLAYLISTER_DB_USER: playlister
-      PLAYLISTER_DB_USER_READONLY: readonly
-      PLAYLISTER_DB_NAME: playlister
+      PLAYLISTER_DB_PATH: /data/playlister.sqlite
       PLAYLISTER_LOG_LEVEL: debug
-      # PLAYLISTER_DB_PASSWORD: <secret>
-      # PLAYLISTER_DB_PASSWORD_READONLY: <secret>
-    env_file:
-      - .secrets.env

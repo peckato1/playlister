@@ -1,8 +1,7 @@
 import fastapi
 import os
-import peewee_async
 
-import playlister.model
+import playlister.db
 from .v1.main import router as v1
 
 
@@ -12,11 +11,5 @@ def create_app():
     return app
 
 
-db = peewee_async.PooledPostgresqlDatabase(
-        os.environ['PLAYLISTER_DB_NAME'],
-        user=os.environ['PLAYLISTER_DB_USER_READONLY'],
-        password=os.environ['PLAYLISTER_DB_PASSWORD_READONLY'],
-        host=os.environ['PLAYLISTER_DB_HOST'],
-        port=os.environ['PLAYLISTER_DB_PORT'])
-playlister.model.bind_models(db)
+db = playlister.db.open_database(os.environ['PLAYLISTER_DB_PATH'], readonly=True)
 app = create_app()
