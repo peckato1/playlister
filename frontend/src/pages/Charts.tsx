@@ -1,23 +1,15 @@
 import { useMemo, useState } from 'react';
 import dayjs from 'dayjs';
 import Grid from '@mui/material/Grid2';
-import MenuItem from '@mui/material/MenuItem';
-import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
-import Table from '@mui/material/Table';
-import TableBody from '@mui/material/TableBody';
-import TableCell from '@mui/material/TableCell';
-import TableContainer from '@mui/material/TableContainer';
-import TableHead from '@mui/material/TableHead';
-import TableRow from '@mui/material/TableRow';
-import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import Link from '../components/Link';
-import Loading from '../components/Loading';
+import StationSelect from '../components/StationSelect';
+import TopTable from '../components/TopTable';
 import { useApiQuery } from '../hooks/useApiQuery';
-import { Interpret, Station, Track } from '../model';
+import { Interpret, Track } from '../model';
 
 const PERIODS = {
   week: { label: '7 days', days: 7 },
@@ -28,45 +20,6 @@ const PERIODS = {
 type Period = keyof typeof PERIODS
 
 const LIMIT = 50
-
-interface Row {
-  key: number;
-  name: React.ReactNode;
-  plays: number;
-}
-
-function TopTable({ title, rows, isLoading }: { title: string, rows?: Row[], isLoading: boolean }) {
-  return (
-    <>
-      <Typography variant="h5" component="h3" sx={{ mb: 1 }}>{title}</Typography>
-      {isLoading ? <Loading /> : (
-        <TableContainer component={Paper} variant="outlined">
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell align="right">#</TableCell>
-                <TableCell>Name</TableCell>
-                <TableCell align="right">Plays</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {rows?.length === 0 && (
-                <TableRow><TableCell colSpan={3}>Nothing played in this period</TableCell></TableRow>
-              )}
-              {rows?.map((row, i) => (
-                <TableRow key={row.key}>
-                  <TableCell align="right" sx={{ width: '3em' }}>{i + 1}</TableCell>
-                  <TableCell>{row.name}</TableCell>
-                  <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>{row.plays}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      )}
-    </>
-  )
-}
 
 export default function Page() {
   const [period, setPeriod] = useState<Period>('month')
@@ -82,7 +35,6 @@ export default function Page() {
     }
   }, [period, station])
 
-  const stations = useApiQuery({ resource: '/stations', params: { limit: 500 } })
   const topTracks = useApiQuery({ resource: '/stats/top-tracks', params })
   const topInterprets = useApiQuery({ resource: '/stats/top-interprets', params })
 
@@ -121,20 +73,7 @@ export default function Page() {
           ))}
         </ToggleButtonGroup>
 
-        <TextField
-          select
-          size="small"
-          label="Station"
-          value={station}
-          onChange={e => setStation(e.target.value === '' ? '' : Number(e.target.value))}
-          sx={{ minWidth: 240 }}
-          slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
-        >
-          <MenuItem value="">All stations</MenuItem>
-          {(stations.query.data?.data as Station[] | undefined)?.map(s => (
-            <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>
-          ))}
-        </TextField>
+        <StationSelect value={station} onChange={setStation} />
       </Stack>
 
       <Grid container spacing={3}>
