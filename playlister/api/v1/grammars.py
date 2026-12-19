@@ -8,7 +8,14 @@ import peewee
 import playlister.model as m
 
 
-def field_to_column(field):
+class QueryError(ValueError):
+    pass
+
+
+def field_to_column(field, allowed_fields):
+    if field not in allowed_fields:
+        raise QueryError(f"Unknown field '{field}'")
+
     if field == "interpret":
         return m.Interpret.name
     if field == "track":
@@ -62,14 +69,20 @@ def pw_sortop(op: SortOperatorType, pw_field):
 
 
 class SearchTransformer(lark.Transformer):
+    def __init__(self, allowed_fields):
+        super().__init__()
+        self.allowed_fields = allowed_fields
+
     def start(self, children):
         return functools.reduce(lambda prev, e: prev & e, children)
 
     def field(self, children):
-        return field_to_column(children[0].value)
+        return field_to_column(children[0].value, self.allowed_fields)
 
     def item(self, children):
         field, op, value = children
+        if field is m.TrackPlayed.start and not isinstance(value, datetime.datetime):
+            raise QueryError("Field 'start' must be compared to an ISO 8601 datetime with a timezone")
         return pw_op(op, field, value)
 
     def operator(self, children):
@@ -79,15 +92,22 @@ class SearchTransformer(lark.Transformer):
         return ""
 
     def datetime(self, children):
-        return datetime.datetime.fromisoformat(children[0].value)
+        try:
+            return datetime.datetime.fromisoformat(children[0].value)
+        except ValueError as e:
+            raise QueryError(f"Invalid datetime '{children[0].value}'") from e
 
 
 class SortTransformer(lark.Transformer):
+    def __init__(self, allowed_fields):
+        super().__init__()
+        self.allowed_fields = allowed_fields
+
     def start(self, children):
         return children
 
     def field(self, children):
-        return field_to_column(children[0].value)
+        return field_to_column(children[0].value, self.allowed_fields)
 
     def item_operator(self, children):
         op, value = children
@@ -100,24 +120,27 @@ class SortTransformer(lark.Transformer):
         return SortOperatorType[children[0].type]
 
 
-def parse(grammar_filename: str, transformer_cls: typing.Type[lark.Transformer], inp: str):
+def parse(grammar_filename: str, transformer: lark.Transformer, inp: str):
     parser = lark.Lark.open(grammar_filename, rel_to=__file__, parser="lalr")
 
     try:
         tree = parser.parse(inp)
-        res = transformer_cls().transform(tree)
-        return res
-    except (lark.exceptions.UnexpectedToken, lark.exceptions.UnexpectedCharacters) as e:
-        raise ValueError("Parser error") from e
+        return transformer.transform(tree)
+    except lark.exceptions.UnexpectedInput as e:
+        raise QueryError(f"Syntax error at position {e.column}") from e
+    except lark.exceptions.VisitError as e:
+        if isinstance(e.orig_exc, QueryError):
+            raise e.orig_exc from e
+        raise
 
 
-def parseSearchQ(s: str | None):
+def parseSearchQ(s: str | None, allowed_fields: typing.Collection[str]):
     if not s:
         return None
-    return parse("search.lark", SearchTransformer, s)
+    return parse("search.lark", SearchTransformer(allowed_fields), s)
 
 
-def parseSortQ(s: str | None):
+def parseSortQ(s: str | None, allowed_fields: typing.Collection[str]):
     if not s:
         return None
-    return parse("sort.lark", SortTransformer, s)
+    return parse("sort.lark", SortTransformer(allowed_fields), s)

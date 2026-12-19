@@ -34,29 +34,36 @@ class PaginationQ:
         )
 
 
-class SearchSortQ:
-    def __init__(self, query: str = fastapi.Query(None), sort: str = fastapi.Query(None)):
-        try:
-            self.whereCond = grammars.parseSearchQ(query)
-            self.orderByCond = grammars.parseSortQ(sort)
-        except ValueError:
-            raise fastapi.HTTPException(status_code=500,
-                                        detail=f"Invalid syntax for query parameter ('{query}')")
+def search_sort(*fields: str):
+    """Dependency parsing the query and sort parameters, allowing only the given fields"""
 
-    def __call__(self, query):
-        if self.whereCond:
-            query = query.where(self.whereCond)
-        if self.orderByCond:
-            query = query.order_by(*self.orderByCond)
-        return query
+    class SearchSortQ:
+        def __init__(self, query: str | None = None, sort: str | None = None):
+            try:
+                self.whereCond = grammars.parseSearchQ(query, fields)
+                self.orderByCond = grammars.parseSortQ(sort, fields)
+            except grammars.QueryError as e:
+                raise fastapi.HTTPException(status_code=400, detail=str(e))
+
+        def __call__(self, query):
+            if self.whereCond:
+                query = query.where(self.whereCond)
+            if self.orderByCond:
+                query = query.order_by(*self.orderByCond)
+            return query
+
+    return typing.Annotated[SearchSortQ, fastapi.Depends(SearchSortQ)]
 
 
 Pagination = typing.Annotated[PaginationQ, fastapi.Depends(PaginationQ)]
-SearchSort = typing.Annotated[SearchSortQ, fastapi.Depends(SearchSortQ)]
+SearchSortPlayed = search_sort("interpret", "track", "station", "start")
+SearchSortStation = search_sort("station")
+SearchSortInterpret = search_sort("interpret")
+SearchSortTrack = search_sort("interpret", "track")
 
 
 @router.get("/played")
-def played(pagination: Pagination, search: SearchSort) -> apimodel.PaginatedResponse[apimodel.TrackPlayed]:
+def played(pagination: Pagination, search: SearchSortPlayed) -> apimodel.PaginatedResponse[apimodel.TrackPlayed]:
     return pagination(search(m.TrackPlayed
                              .select(m.TrackPlayed, m.Track, m.Interpret, m.Station)
                              .join(m.Station)
@@ -67,7 +74,7 @@ def played(pagination: Pagination, search: SearchSort) -> apimodel.PaginatedResp
 
 
 @router.get("/stations")
-def stations(pagination: Pagination, search: SearchSort) -> apimodel.PaginatedResponse[apimodel.Station]:
+def stations(pagination: Pagination, search: SearchSortStation) -> apimodel.PaginatedResponse[apimodel.Station]:
     return pagination(search(m.Station.select()))
 
 
@@ -77,7 +84,7 @@ def station(station_id: int) -> apimodel.Station:
 
 
 @router.get("/stations/{station_id}/played")
-def station_played(station_id: int, pagination: Pagination, search: SearchSort) -> apimodel.PaginatedResponse[apimodel.TrackPlayed]:
+def station_played(station_id: int, pagination: Pagination, search: SearchSortPlayed) -> apimodel.PaginatedResponse[apimodel.TrackPlayed]:
     return pagination(search(m.TrackPlayed
                              .select(m.TrackPlayed, m.Track, m.Interpret, m.Station)
                              .where(m.TrackPlayed.station == station_id)
@@ -89,7 +96,7 @@ def station_played(station_id: int, pagination: Pagination, search: SearchSort) 
 
 
 @router.get("/interprets")
-def interprets(pagination: Pagination, search: SearchSort) -> apimodel.PaginatedResponse[apimodel.Interpret]:
+def interprets(pagination: Pagination, search: SearchSortInterpret) -> apimodel.PaginatedResponse[apimodel.Interpret]:
     return pagination(search(m.Interpret.select()))
 
 
@@ -99,7 +106,7 @@ def interpret(interpret_id: int) -> apimodel.Interpret:
 
 
 @router.get("/interprets/{interpret_id}/tracks")
-def interpret_tracks(interpret_id: int, pagination: Pagination, search: SearchSort) -> apimodel.PaginatedResponse[apimodel.Track]:
+def interpret_tracks(interpret_id: int, pagination: Pagination, search: SearchSortTrack) -> apimodel.PaginatedResponse[apimodel.Track]:
     return pagination(search(m.Track
                              .select(m.Track, m.Interpret)
                              .join(m.Interpret)
@@ -107,7 +114,7 @@ def interpret_tracks(interpret_id: int, pagination: Pagination, search: SearchSo
 
 
 @router.get("/interprets/{interpret_id}/played")
-def interpret_played(interpret_id: int, pagination: Pagination, search: SearchSort) -> apimodel.PaginatedResponse[apimodel.TrackPlayed]:
+def interpret_played(interpret_id: int, pagination: Pagination, search: SearchSortPlayed) -> apimodel.PaginatedResponse[apimodel.TrackPlayed]:
     return pagination(search(m.TrackPlayed
                              .select(m.TrackPlayed, m.Track, m.Interpret, m.Station)
                              .join(m.Track)
@@ -118,7 +125,7 @@ def interpret_played(interpret_id: int, pagination: Pagination, search: SearchSo
                              .order_by(m.TrackPlayed.start.desc())))
 
 @router.get("/tracks")
-def tracks(pagination: Pagination, search: SearchSort) -> apimodel.PaginatedResponse[apimodel.Track]:
+def tracks(pagination: Pagination, search: SearchSortTrack) -> apimodel.PaginatedResponse[apimodel.Track]:
     return pagination(search(m.Track.select(m.Track, m.Interpret).join(m.Interpret)))
 
 
@@ -128,7 +135,7 @@ def track(track_id: int) -> apimodel.Track:
 
 
 @router.get("/tracks/{track_id}/played")
-def track_played(track_id: int, pagination: Pagination, search: SearchSort) -> apimodel.PaginatedResponse[apimodel.TrackPlayed]:
+def track_played(track_id: int, pagination: Pagination, search: SearchSortPlayed) -> apimodel.PaginatedResponse[apimodel.TrackPlayed]:
     return pagination(search(m.TrackPlayed
                              .select(m.TrackPlayed, m.Station, m.Track, m.Interpret)
                              .where(m.TrackPlayed.track == track_id)

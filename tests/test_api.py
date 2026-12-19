@@ -96,3 +96,12 @@ class TestApi(unittest.TestCase):
         self.assertEqual(self.played_ids(query='interpret~=_'), [(1, 2)])
         self.assertEqual(self.played_ids(query='interpret~=%'), [])
         self.assertEqual([e['id'] for e in self.get('/v1/interprets', query='interpret~=ČECH')['data']], [1])
+
+    def test_invalidQuery(self):
+        self.get('/v1/played', 400, query='interpret')
+        self.get('/v1/played', 400, query='foo~=x')
+        self.get('/v1/played', 400, sort='-foo')
+        self.get('/v1/played', 400, query='start>=yesterday')
+        self.get('/v1/played', 400, query='start>=2025-19-01T00:00:00Z')
+        self.get('/v1/stations', 400, query='track~=x')  # not joined in this endpoint
+        self.get('/v1/interprets', 400, sort='+track')
