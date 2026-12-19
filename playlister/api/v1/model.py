@@ -59,6 +59,12 @@ class DayPlays(pydantic.BaseModel):
     plays: int
 
 
+class HourPlays(pydantic.BaseModel):
+    weekday: int  # 0 is Monday
+    hour: int  # 0 to 23
+    plays: int
+
+
 class PlaysSummary(pydantic.BaseModel):
     plays: int
     stations: int  # on which it was played

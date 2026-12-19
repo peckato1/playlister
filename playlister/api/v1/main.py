@@ -113,6 +113,18 @@ def of_station(query, station: int | None):
     return query if station is None else query.where(m.TrackPlayed.station == station)
 
 
+def plays_by_hour(query) -> list[apimodel.HourPlays]:
+    """Plays per weekday and hour of the day, only those with plays"""
+    # counted per hour since the epoch in the database, not play by play; the offsets of the timezone are whole hours,
+    # so each such hour is one hour of the local time
+    epoch_hour = peewee.NodeList((m.TrackPlayed.start, peewee.SQL('/ 3600')))
+    counts: dict[tuple[int, int], int] = {}
+    for number, plays in query.select(epoch_hour, peewee.fn.COUNT(m.TrackPlayed.start)).group_by(epoch_hour).tuples():
+        start = datetime.datetime.fromtimestamp(number * 3600, STATS_TIMEZONE)
+        counts[(start.weekday(), start.hour)] = counts.get((start.weekday(), start.hour), 0) + plays
+    return [apimodel.HourPlays(weekday=weekday, hour=hour, plays=plays) for (weekday, hour), plays in sorted(counts.items())]
+
+
 def plays_by_month(query, station: int | None) -> list[apimodel.MonthPlays]:
     """Plays per month, from the first play up to the current month, including months without plays"""
     query = of_station(query, station)
@@ -357,6 +369,11 @@ def station(station_id: int) -> apimodel.Station:
     return m.Station.get(m.Station.id == station_id)
 
 
+@router.get("/stations/{station_id}/plays-by-hour")
+def station_plays_by_hour(station_id: int, period: Period) -> list[apimodel.HourPlays]:
+    return plays_by_hour(period(m.TrackPlayed.select().where(m.TrackPlayed.station == station_id)))
+
+
 @router.get("/stations/{station_id}/played")
 def station_played(station_id: int, pagination: Pagination, search: SearchSortPlayed) -> apimodel.PaginatedResponse[apimodel.TrackPlayed]:
     return pagination(search(m.TrackPlayed
@@ -409,6 +426,11 @@ def interpret_plays_by_day(interpret_id: int, period: Period) -> list[apimodel.D
     return plays_by_day(period(m.TrackPlayed.select().join(m.Track).where(m.Track.interpret == interpret_id)))
 
 
+@router.get("/interprets/{interpret_id}/plays-by-hour")
+def interpret_plays_by_hour(interpret_id: int, period: Period) -> list[apimodel.HourPlays]:
+    return plays_by_hour(period(m.TrackPlayed.select().join(m.Track).where(m.Track.interpret == interpret_id)))
+
+
 @router.get("/interprets/{interpret_id}/plays-by-station")
 def interpret_plays_by_station(interpret_id: int) -> list[apimodel.StationPlays]:
     return plays_by_station(m.TrackPlayed.select().join(m.Track).where(m.Track.interpret == interpret_id))
@@ -451,6 +473,11 @@ def track_plays_by_month(track_id: int, station: int | None = None) -> list[apim
 @router.get("/tracks/{track_id}/plays-by-day")
 def track_plays_by_day(track_id: int, period: Period) -> list[apimodel.DayPlays]:
     return plays_by_day(period(m.TrackPlayed.select().where(m.TrackPlayed.track == track_id)))
+
+
+@router.get("/tracks/{track_id}/plays-by-hour")
+def track_plays_by_hour(track_id: int, period: Period) -> list[apimodel.HourPlays]:
+    return plays_by_hour(period(m.TrackPlayed.select().where(m.TrackPlayed.track == track_id)))
 
 
 @router.get("/tracks/{track_id}/plays-by-station")

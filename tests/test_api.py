@@ -225,6 +225,15 @@ class TestApi(unittest.TestCase):
         self.assertEqual(by_station('/api/v1/tracks/2/plays-by-station'), [('Radiožurnál', 1)])
         self.assertEqual(by_station('/api/v1/tracks/99/plays-by-station'), [])
 
+    def test_playsByHour(self):
+        # T0 is Thursday 13:00 in Prague
+        self.assertEqual(self.get('/api/v1/interprets/1/plays-by-hour'), [
+            {'weekday': 3, 'hour': 13, 'plays': 1}, {'weekday': 3, 'hour': 14, 'plays': 1}])
+        self.assertEqual(self.get('/api/v1/tracks/2/plays-by-hour'), [{'weekday': 3, 'hour': 13, 'plays': 1}])
+        self.assertEqual(self.get('/api/v1/stations/1/plays-by-hour'), [{'weekday': 3, 'hour': 13, 'plays': 2}])
+        self.assertEqual(self.get('/api/v1/stations/1/plays-by-hour', since='2025-02-06T12:01:00Z'),
+                         [{'weekday': 3, 'hour': 13, 'plays': 1}])
+
     def summary(self, url, **params):
         """The summary with only the id of the first station"""
         res = self.get(url, **params)
