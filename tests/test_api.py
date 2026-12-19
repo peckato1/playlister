@@ -56,7 +56,7 @@ class TestApi(unittest.TestCase):
         self.assertEqual(res['data'][0], {
             'start': '2025-02-06T13:00:00Z',
             'synced_at': '2025-02-06T12:00:00Z',
-            'station': {'id': 2, 'name': 'Dvojka', 'loader_interval': None},
+            'station': {'id': 2, 'name': 'Dvojka', 'loader_interval': None, 'active': True, 'category': 'national'},
             'track': {'id': 1, 'name': 'Proměny', 'interpret': {'id': 1, 'name': 'ČECHOMOR'}},
         })
 

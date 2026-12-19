@@ -65,6 +65,7 @@ class Station(BaseModel):
     last_error_at = UTCDateTimeField(null=True)
     last_error = peewee.TextField(null=True)
     active = peewee.BooleanField(default=True, constraints=[peewee.SQL('DEFAULT 1')])  # fetched by the daemon
+    category = peewee.CharField(default='national', constraints=[peewee.SQL("DEFAULT 'national'")])  # for grouping in the UI
 
 
 class LoaderParams(BaseModel):

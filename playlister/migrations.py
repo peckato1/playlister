@@ -65,6 +65,10 @@ MIGRATIONS: list[list[str]] = [
     [
         'ALTER TABLE "station" ADD COLUMN "active" INTEGER NOT NULL DEFAULT 1',
     ],
+    # 4: national or regional station
+    [
+        'ALTER TABLE "station" ADD COLUMN "category" VARCHAR(255) NOT NULL DEFAULT \'national\'',
+    ],
 ]
 
 

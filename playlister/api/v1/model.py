@@ -12,6 +12,8 @@ class Station(pydantic.BaseModel):
     id: int
     name: str
     loader_interval: datetime.timedelta | None
+    active: bool
+    category: str
 
 
 class Interpret(pydantic.BaseModel):
