@@ -7,6 +7,7 @@ from playlister.daemon.data import Played
 
 
 class CzechRadioLoader(Loader):
+    TIMEOUT = 30  # seconds
     URL_TEMPLATE = 'https://api.rozhlas.cz/data/v2/playlist/day/{:04d}/{:02d}/{:02d}/{}.json'
 
     def __init__(self, station: Station, interval: datetime.timedelta | None, **kwargs):
@@ -25,10 +26,10 @@ class CzechRadioLoader(Loader):
         for date in dates:
             url = self.URL_TEMPLATE.format(date.year, date.month, date.day, self.station_url)
 
-            r = requests.get(url)
             try:
+                r = requests.get(url, timeout=self.TIMEOUT)
                 r.raise_for_status()
-            except requests.exceptions.HTTPError as e:
+            except requests.exceptions.RequestException as e:
                 raise Loader.LoaderException(f'Failed to fetch data from {url}') from e
 
             for e in r.json()['data']:

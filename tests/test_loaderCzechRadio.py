@@ -85,8 +85,8 @@ class TestLoaderCzechRadio(unittest.TestCase):
             ])
 
         self.assertEqual(mock_get.call_args_list, [
-            unittest.mock.call('https://api.rozhlas.cz/data/v2/playlist/day/2025/02/06/radiozurnal.json'),
-            unittest.mock.call('https://api.rozhlas.cz/data/v2/playlist/day/2025/02/07/radiozurnal.json')
+            unittest.mock.call('https://api.rozhlas.cz/data/v2/playlist/day/2025/02/06/radiozurnal.json', timeout=30),
+            unittest.mock.call('https://api.rozhlas.cz/data/v2/playlist/day/2025/02/07/radiozurnal.json', timeout=30)
             ])
 
     @unittest.mock.patch('requests.get', side_effect=mock_requests_get)
@@ -113,5 +113,5 @@ class TestLoaderCzechRadio(unittest.TestCase):
             ])
 
         self.assertEqual(mock_get.call_args_list, [
-            unittest.mock.call('https://api.rozhlas.cz/data/v2/playlist/day/2025/02/07/radiozurnal.json')
+            unittest.mock.call('https://api.rozhlas.cz/data/v2/playlist/day/2025/02/07/radiozurnal.json', timeout=30)
             ])
