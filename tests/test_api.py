@@ -217,6 +217,14 @@ class TestApi(unittest.TestCase):
         self.assertEqual(self.get('/api/v1/interprets/2/plays-by-day'), [{'day': '2025-02-06', 'plays': 1}])
         self.get('/api/v1/tracks/1/plays-by-day', 400, since='2025-02-06T12:30:00')
 
+    def test_playsByStation(self):
+        def by_station(url):
+            return [(e['station']['name'], e['plays']) for e in self.get(url)]
+
+        self.assertEqual(by_station('/api/v1/interprets/1/plays-by-station'), [('Dvojka', 1), ('Radiožurnál', 1)])
+        self.assertEqual(by_station('/api/v1/tracks/2/plays-by-station'), [('Radiožurnál', 1)])
+        self.assertEqual(by_station('/api/v1/tracks/99/plays-by-station'), [])
+
     def summary(self, url, **params):
         """The summary with only the id of the first station"""
         res = self.get(url, **params)

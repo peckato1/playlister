@@ -154,6 +154,15 @@ def plays_of(column, ids: list[int]) -> dict[int, int]:
     return dict(query.tuples())
 
 
+def plays_by_station(query) -> list[apimodel.StationPlays]:
+    """Plays on each station which played it, the most first"""
+    plays = peewee.fn.COUNT(m.TrackPlayed.start).alias('plays')
+    query = (query.select(m.Station, plays).switch(m.TrackPlayed).join(m.Station)
+             .group_by(m.Station.id).order_by(plays.desc(), m.Station.name))
+    return [apimodel.StationPlays(station=apimodel.Station.model_validate(row.station, from_attributes=True), plays=row.plays)
+            for row in query]
+
+
 def plays_summary(query) -> apimodel.PlaysSummary:
     plays, stations, tracks, first, last = query.select(
         peewee.fn.COUNT(m.TrackPlayed.start),
@@ -400,6 +409,11 @@ def interpret_plays_by_day(interpret_id: int, period: Period) -> list[apimodel.D
     return plays_by_day(period(m.TrackPlayed.select().join(m.Track).where(m.Track.interpret == interpret_id)))
 
 
+@router.get("/interprets/{interpret_id}/plays-by-station")
+def interpret_plays_by_station(interpret_id: int) -> list[apimodel.StationPlays]:
+    return plays_by_station(m.TrackPlayed.select().join(m.Track).where(m.Track.interpret == interpret_id))
+
+
 @router.get("/interprets/{interpret_id}/summary")
 def interpret_summary(interpret_id: int) -> apimodel.PlaysSummary:
     m.Interpret.get_by_id(interpret_id)
@@ -437,6 +451,11 @@ def track_plays_by_month(track_id: int, station: int | None = None) -> list[apim
 @router.get("/tracks/{track_id}/plays-by-day")
 def track_plays_by_day(track_id: int, period: Period) -> list[apimodel.DayPlays]:
     return plays_by_day(period(m.TrackPlayed.select().where(m.TrackPlayed.track == track_id)))
+
+
+@router.get("/tracks/{track_id}/plays-by-station")
+def track_plays_by_station(track_id: int) -> list[apimodel.StationPlays]:
+    return plays_by_station(m.TrackPlayed.select().where(m.TrackPlayed.track == track_id))
 
 
 @router.get("/tracks/{track_id}/summary")

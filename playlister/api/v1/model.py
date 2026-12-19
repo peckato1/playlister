@@ -44,6 +44,11 @@ class InterpretPlays(pydantic.BaseModel):
     plays: int
 
 
+class StationPlays(pydantic.BaseModel):
+    station: Station
+    plays: int
+
+
 class SearchResult(pydantic.BaseModel):
     interprets: list[InterpretPlays]
     tracks: list[TrackPlays]
