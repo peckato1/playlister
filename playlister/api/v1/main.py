@@ -430,15 +430,15 @@ def interpret_tracks(interpret_id: int, pagination: Pagination, search: SearchSo
 
 @router.get("/interprets/{interpret_id}/played")
 def interpret_played(interpret_id: int, pagination: Pagination, search: SearchSortPlayed,
-                     station: int | None = None) -> apimodel.PaginatedResponse[apimodel.TrackPlayed]:
-    return pagination(search(of_station(m.TrackPlayed
-                                        .select(m.TrackPlayed, m.Track, m.Interpret, m.Station)
-                                        .join(m.Track)
-                                        .where(m.Track.interpret == interpret_id)
-                                        .join(m.Interpret)
-                                        .switch(m.TrackPlayed)
-                                        .join(m.Station)
-                                        .order_by(m.TrackPlayed.start.desc()), station)))
+                     period: Period) -> apimodel.PaginatedResponse[apimodel.TrackPlayed]:
+    return pagination(search(period(m.TrackPlayed
+                                    .select(m.TrackPlayed, m.Track, m.Interpret, m.Station)
+                                    .join(m.Track)
+                                    .where(m.Track.interpret == interpret_id)
+                                    .join(m.Interpret)
+                                    .switch(m.TrackPlayed)
+                                    .join(m.Station)
+                                    .order_by(m.TrackPlayed.start.desc()))))
 
 @router.get("/interprets/{interpret_id}/plays-by-month")
 def interpret_plays_by_month(interpret_id: int, station: int | None = None) -> list[apimodel.MonthPlays]:
@@ -478,15 +478,15 @@ def track(track_id: int) -> apimodel.Track:
 
 @router.get("/tracks/{track_id}/played")
 def track_played(track_id: int, pagination: Pagination, search: SearchSortPlayed,
-                 station: int | None = None) -> apimodel.PaginatedResponse[apimodel.TrackPlayed]:
-    return pagination(search(of_station(m.TrackPlayed
-                                        .select(m.TrackPlayed, m.Station, m.Track, m.Interpret)
-                                        .where(m.TrackPlayed.track == track_id)
-                                        .join(m.Station)
-                                        .switch(m.TrackPlayed)
-                                        .join(m.Track)
-                                        .join(m.Interpret)
-                                        .order_by(m.TrackPlayed.start.desc()), station)))
+                 period: Period) -> apimodel.PaginatedResponse[apimodel.TrackPlayed]:
+    return pagination(search(period(m.TrackPlayed
+                                    .select(m.TrackPlayed, m.Station, m.Track, m.Interpret)
+                                    .where(m.TrackPlayed.track == track_id)
+                                    .join(m.Station)
+                                    .switch(m.TrackPlayed)
+                                    .join(m.Track)
+                                    .join(m.Interpret)
+                                    .order_by(m.TrackPlayed.start.desc()))))
 
 
 @router.get("/tracks/{track_id}/plays-by-month")

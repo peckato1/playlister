@@ -79,6 +79,10 @@ class TestApi(unittest.TestCase):
         self.assertEqual(self.played_ids('/api/v1/interprets/1/played', station=2), [(2, 1)])
         self.assertEqual(self.played_ids('/api/v1/tracks/1/played', station=1), [(1, 1)])
         self.assertEqual(self.played_ids('/api/v1/tracks/2/played', station=2), [])
+        self.assertEqual(self.played_ids('/api/v1/interprets/1/played', since='2025-02-06T12:00:00Z',
+                                         until='2025-02-06T13:00:00Z'), [(1, 1)])  # until is exclusive
+        self.assertEqual(self.played_ids('/api/v1/tracks/1/played', since='2025-02-06T12:30:00Z', station=1), [])
+        self.get('/api/v1/tracks/1/played', 400, since='2025-02-06T12:30:00')  # without a timezone
         self.assertEqual(self.get('/api/v1/stations/2')['name'], 'Dvojka')
         self.assertEqual(self.get('/api/v1/interprets/2')['name'], 'A_B')
         self.assertEqual(self.get('/api/v1/tracks/2')['interpret']['name'], 'A_B')
