@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import dayjs from 'dayjs';
 import Box from '@mui/material/Box';
-import MenuItem from '@mui/material/MenuItem';
 import Paper from '@mui/material/Paper';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -9,19 +8,12 @@ import TableCell from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
-import TextField from '@mui/material/TextField';
-import ToggleButton from '@mui/material/ToggleButton';
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { useTheme } from '@mui/material/styles';
-import Loading from './Loading';
-import StationSelect from './StationSelect';
-import Section from './layout/Section';
-import { useApi } from '../hooks/useApi';
 import { useWidth } from '../hooks/useWidth';
 import { DAY_FORMAT } from '../time';
 
-interface DayPlays {
+export interface DayPlays {
   day: string;  // YYYY-MM-DD
   plays: number;
 }
@@ -43,16 +35,7 @@ function level(plays: number, max: number) {
   return Math.max(1, Math.ceil((plays / max) * RAMP.length))
 }
 
-type Range = { first: dayjs.Dayjs, last: dayjs.Dayjs }  // inclusive days
-
-function rangeOf(period: string): Range {
-  if (period === 'last') {
-    const last = dayjs().startOf('day')
-    return { first: last.subtract(364, 'day'), last }
-  }
-  const first = dayjs(`${period}-01-01`)
-  return { first, last: first.endOf('year').startOf('day') }
-}
+export type Range = { first: dayjs.Dayjs, last: dayjs.Dayjs }  // inclusive days
 
 /** Positions of the days in columns of weeks from Monday, and of the month labels */
 function layoutDays(range: Range, firstMonday: dayjs.Dayjs, step: number) {
@@ -71,7 +54,7 @@ function layoutDays(range: Range, firstMonday: dayjs.Dayjs, step: number) {
   return { days, months }
 }
 
-function Heatmap({ data, range }: { data: DayPlays[], range: Range }) {
+export function Heatmap({ data, range }: { data: DayPlays[], range: Range }) {
   const theme = useTheme()
   const [ref, width] = useWidth()
   const [hovered, setHovered] = useState<{ day: dayjs.Dayjs, plays: number, x: number, y: number } | null>(null)
@@ -142,7 +125,7 @@ function Heatmap({ data, range }: { data: DayPlays[], range: Range }) {
   )
 }
 
-function DayTable({ data }: { data: DayPlays[] }) {
+export function DayTable({ data }: { data: DayPlays[] }) {
   return (
     <TableContainer sx={{ maxHeight: 360 }}>
       <Table size="small" stickyHeader>
@@ -162,56 +145,5 @@ function DayTable({ data }: { data: DayPlays[] }) {
         </TableBody>
       </Table>
     </TableContainer>
-  )
-}
-
-interface Props {
-  resource: string;  // of the plays by day
-  firstYear?: number;  // of the first play, for the choice of years
-}
-
-/** Plays per day as a calendar heatmap, of the last 365 days or a calendar year */
-export default function PlaysPerDay({ resource, firstYear }: Props) {
-  const [view, setView] = useState<'chart' | 'table'>('chart')
-  const [period, setPeriod] = useState('last')  // or a year
-  const [station, setStation] = useState<number | ''>('')
-  const range = rangeOf(period)
-
-  const days = useApi<DayPlays[]>(resource, {
-    since: range.first.toISOString(),
-    until: range.last.add(1, 'day').toISOString(),
-    station: station === '' ? undefined : station,
-  }, { keepPrevious: true })
-  const data = days.data ?? []
-  const total = data.reduce((sum, d) => sum + d.plays, 0)
-
-  const thisYear = dayjs().year()
-  const years = []
-  for (let year = thisYear; year >= (firstYear ?? thisYear); year--) years.push(year)
-
-  return (
-    <Section
-      title="Plays per day"
-      subtitle={days.data && (total === 0 ? 'Not played in this period'
-        : `${total.toLocaleString()} ${total === 1 ? 'play' : 'plays'} on ${data.length} ${data.length === 1 ? 'day' : 'days'}`)}
-      action={
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
-          <TextField select size="small" label="Period" value={period} onChange={e => setPeriod(e.target.value)}
-            sx={{ minWidth: 160 }}>
-            <MenuItem value="last">Last 365 days</MenuItem>
-            {years.map(year => <MenuItem key={year} value={String(year)}>{year}</MenuItem>)}
-          </TextField>
-          <StationSelect value={station} onChange={setStation} size="small" />
-          <ToggleButtonGroup value={view} exclusive size="small" aria-label="View" onChange={(_, v) => v && setView(v)}>
-            <ToggleButton value="chart">Chart</ToggleButton>
-            <ToggleButton value="table">Table</ToggleButton>
-          </ToggleButtonGroup>
-        </Box>
-      }
-    >
-      {days.isLoading ? <Loading /> : view === 'chart'
-        ? <Box sx={{ opacity: days.isPlaceholderData ? 0.6 : 1 }}><Heatmap data={data} range={range} /></Box>
-        : data.length === 0 ? <Typography color="text.secondary">Not played in this period.</Typography> : <DayTable data={data} />}
-    </Section>
   )
 }

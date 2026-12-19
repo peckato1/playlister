@@ -2,8 +2,7 @@ import { useParams } from 'react-router';
 import dayjs from 'dayjs';
 import Link from '../components/Link';
 import MusicServiceLinks from '../components/MusicServiceLinks';
-import PlaysPerMonth from '../components/PlaysByMonthChart';
-import PlaysPerDay from '../components/PlaysPerDay';
+import PlaysOverTime from '../components/PlaysOverTime';
 import PlaysTable from '../components/PlaysTable';
 import StatTiles from '../components/StatTiles';
 import { summaryTiles } from '../components/summaryTiles';
@@ -28,11 +27,10 @@ export default function TrackPage() {
         actions={track.data && <MusicServiceLinks interpret={track.data.interpret.name} track={track.data.name} />}
       />
       <StatTiles tiles={summaryTiles(summary.data, 'stations')} />
-      <PlaysPerDay
-        resource={`/tracks/${trackId}/plays-by-day`}
+      <PlaysOverTime
+        resource={`/tracks/${trackId}/plays`}
         firstYear={summary.data?.first_played ? dayjs(summary.data.first_played).year() : undefined}
       />
-      <PlaysPerMonth resource={`/tracks/${trackId}/plays-by-month`} />
       <PlaysTable resource={`/tracks/${trackId}/played`} />
     </Page>
   )

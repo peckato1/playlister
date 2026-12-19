@@ -8,14 +8,8 @@ import TableCell from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
-import ToggleButton from '@mui/material/ToggleButton';
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { useTheme } from '@mui/material/styles';
-import Loading from './Loading';
-import StationSelect from './StationSelect';
-import Section from './layout/Section';
-import { useApi } from '../hooks/useApi';
 import { useWidth } from '../hooks/useWidth';
 
 export interface MonthPlays {
@@ -49,7 +43,7 @@ function formatMonth(month: string) {
   return dayjs(`${month}-01`).format('MMMM YYYY')
 }
 
-function Chart({ data }: { data: MonthPlays[] }) {
+export function MonthChart({ data }: { data: MonthPlays[] }) {
   const theme = useTheme()
   const [ref, width] = useWidth()
   const [hovered, setHovered] = useState<number | null>(null)
@@ -138,7 +132,7 @@ function Chart({ data }: { data: MonthPlays[] }) {
   )
 }
 
-function DataTable({ data }: { data: MonthPlays[] }) {
+export function MonthTable({ data }: { data: MonthPlays[] }) {
   return (
     <TableContainer sx={{ maxHeight: HEIGHT + 120 }}>
       <Table size="small" stickyHeader>
@@ -158,37 +152,5 @@ function DataTable({ data }: { data: MonthPlays[] }) {
         </TableBody>
       </Table>
     </TableContainer>
-  )
-}
-
-interface Props {
-  resource: string;  // of the plays by month, with an optional station parameter
-}
-
-/** Plays per month as a chart or a table, of all stations or one */
-export default function PlaysPerMonth({ resource }: Props) {
-  const [view, setView] = useState<'chart' | 'table'>('chart')
-  const [station, setStation] = useState<number | ''>('')
-  const months = useApi<MonthPlays[]>(resource, { station: station === '' ? undefined : station }, { keepPrevious: true })
-  const data = months.data ?? []
-
-  return (
-    <Section
-      title="Plays per month"
-      subtitle="Months in Prague time"
-      action={
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
-          <StationSelect value={station} onChange={setStation} size="small" />
-          <ToggleButtonGroup value={view} exclusive size="small" aria-label="View" onChange={(_, v) => v && setView(v)}>
-            <ToggleButton value="chart">Chart</ToggleButton>
-            <ToggleButton value="table">Table</ToggleButton>
-          </ToggleButtonGroup>
-        </Box>
-      }
-    >
-      {months.isLoading ? <Loading /> : data.length === 0
-        ? <Typography color="text.secondary">Not played{station === '' ? '' : ' on this station'}.</Typography>
-        : view === 'chart' ? <Chart data={data} /> : <DataTable data={data} />}
-    </Section>
   )
 }
