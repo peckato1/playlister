@@ -44,9 +44,8 @@ class PlaylisterDaemon:
         return 0
 
     def sync(self, start_date: datetime.date, end_date: datetime.date | None = None):
-        today = datetime.date.today()
         for loader in self.loaders:
-            for date in _date_range(start_date, end_date if end_date is not None else today):
+            for date in _date_range(start_date, end_date if end_date is not None else loader.today()):
                 logger.info(f'Syncing {loader.station.name} for {date}')
                 self._loader_fetch(loader, date=date, fetch_yesterday=False)
 
@@ -61,10 +60,10 @@ class PlaylisterDaemon:
         self.scheduler.enter(interval.total_seconds(), 0, self._loader_fetch, (loader,))
 
     def _loader_fetch(self, loader: Loader, date: datetime.date | None = None, fetch_yesterday: bool = True):
-        now = datetime.datetime.now()
+        now = datetime.datetime.now(datetime.UTC)
 
         try:
-            fetch_date = date if date is not None else now.date()
+            fetch_date = date if date is not None else loader.today()
             logger.debug(f'Fetching data from {loader.station.name}, {fetch_date}')
             loader.fetch_and_persist(self.db, fetch_date, fetch_yesterday)
         except Loader.LoaderException as e:

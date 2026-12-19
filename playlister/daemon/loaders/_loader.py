@@ -10,6 +10,7 @@ from playlister import model
 
 class Loader(metaclass=abc.ABCMeta):
     interval: datetime.timedelta | None = None
+    timezone: datetime.tzinfo = datetime.UTC  # in which the source's days are defined
 
     class LoaderException(Exception):
         pass
@@ -27,6 +28,9 @@ class Loader(metaclass=abc.ABCMeta):
 
     def fetch(self, day: datetime.date, fetch_yesterday: bool) -> list[Played]:
         raise NotImplementedError()
+
+    def today(self) -> datetime.date:
+        return datetime.datetime.now(self.timezone).date()
 
     def fetch_and_persist(self, db: peewee.Database, day: datetime.date, fetch_yesterday: bool):
         sync_time = datetime.datetime.now(datetime.UTC)

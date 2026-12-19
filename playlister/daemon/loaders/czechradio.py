@@ -1,5 +1,6 @@
 import datetime
 import requests
+import zoneinfo
 
 from ._loader import Loader
 from playlister.model import Station
@@ -8,6 +9,7 @@ from playlister.daemon.data import Played
 
 class CzechRadioLoader(Loader):
     TIMEOUT = 30  # seconds
+    timezone = zoneinfo.ZoneInfo('Europe/Prague')
     URL_TEMPLATE = 'https://api.rozhlas.cz/data/v2/playlist/day/{:04d}/{:02d}/{:02d}/{}.json'
 
     def __init__(self, station: Station, interval: datetime.timedelta | None, **kwargs):
