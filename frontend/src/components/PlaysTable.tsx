@@ -10,6 +10,7 @@ import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import Link from './Link';
 import Loading from './Loading';
+import StationSelect from './StationSelect';
 import TrackName from './TrackName';
 import Section from './layout/Section';
 import { useApi } from '../hooks/useApi';
@@ -17,7 +18,7 @@ import { Paginated, TrackPlayed } from '../model';
 import { DAY_FORMAT } from '../time';
 
 interface Props {
-  resource: string;  // of the paginated plays
+  resource: string;  // of the paginated plays, with an optional station parameter
   showTrack?: boolean;
 }
 
@@ -25,12 +26,19 @@ interface Props {
 export default function PlaysTable({ resource, showTrack = false }: Props) {
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(25)
-  const played = useApi<Paginated<TrackPlayed>>(resource, { page: page + 1, limit: pageSize, sort: '-start' }, { keepPrevious: true })
+  const [station, setStation] = useState<number | ''>('')
+  const played = useApi<Paginated<TrackPlayed>>(resource, {
+    page: page + 1, limit: pageSize, sort: '-start', station: station === '' ? undefined : station,
+  }, { keepPrevious: true })
 
   return (
-    <Section title="Played" subtitle={played.data && `${played.data.pagination.total.toLocaleString()} times, newest first`}>
+    <Section
+      title="Played"
+      subtitle={played.data && `${played.data.pagination.total.toLocaleString()} times, newest first`}
+      action={<StationSelect value={station} onChange={s => { setStation(s); setPage(0) }} size="small" />}
+    >
       {played.isLoading ? <Loading /> : played.data?.data.length === 0 ? (
-        <Typography color="text.secondary">Not played yet.</Typography>
+        <Typography color="text.secondary">{station === '' ? 'Not played yet.' : 'Not played on this station.'}</Typography>
       ) : (
         <>
           <TableContainer>
