@@ -1,6 +1,8 @@
 import { useParams } from 'react-router';
+import dayjs from 'dayjs';
 import MusicServiceLinks from '../components/MusicServiceLinks';
 import PlaysPerMonth from '../components/PlaysByMonthChart';
+import PlaysPerDay from '../components/PlaysPerDay';
 import PlaysTable from '../components/PlaysTable';
 import StatTiles from '../components/StatTiles';
 import TopTracksOfInterpret from '../components/TopTracksOfInterpret';
@@ -25,6 +27,10 @@ export default function InterpretPage() {
         actions={interpret.data && <MusicServiceLinks interpret={interpret.data.name} />}
       />
       <StatTiles tiles={summaryTiles(s, 'tracks')} />
+      <PlaysPerDay
+        resource={`/interprets/${interpretId}/plays-by-day`}
+        firstYear={summary.data?.first_played ? dayjs(summary.data.first_played).year() : undefined}
+      />
       <PlaysPerMonth resource={`/interprets/${interpretId}/plays-by-month`} />
       <TopTracksOfInterpret interpretId={interpretId!} tracks={s?.tracks} />
       <PlaysTable resource={`/interprets/${interpretId}/played`} showTrack />

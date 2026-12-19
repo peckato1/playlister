@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import dayjs from 'dayjs';
 import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
@@ -16,6 +16,7 @@ import Loading from './Loading';
 import StationSelect from './StationSelect';
 import Section from './layout/Section';
 import { useApi } from '../hooks/useApi';
+import { useWidth } from '../hooks/useWidth';
 
 export interface MonthPlays {
   month: string; // YYYY-MM
@@ -42,18 +43,6 @@ function niceTicks(max: number): number[] {
 function barPath(x: number, y: number, w: number, h: number) {
   const r = Math.min(BAR_RADIUS, w / 2, h)
   return `M${x},${y + h} V${y + r} Q${x},${y} ${x + r},${y} H${x + w - r} Q${x + w},${y} ${x + w},${y + r} V${y + h} Z`
-}
-
-function useWidth() {
-  const ref = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState(0)
-  useLayoutEffect(() => {
-    if (!ref.current) return
-    const observer = new ResizeObserver(entries => setWidth(entries[0].contentRect.width))
-    observer.observe(ref.current)
-    return () => observer.disconnect()
-  }, [])
-  return [ref, width] as const
 }
 
 function formatMonth(month: string) {
