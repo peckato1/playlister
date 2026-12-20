@@ -29,8 +29,8 @@ const LABELS_LEFT = 30
 const LABELS_TOP = 18
 const MIN_CELL = 9
 const MAX_CELL = 16
-// the labeled rows: Monday, Wednesday and Friday
-const LABELED = [0, 2, 4]
+// every other row is labeled, so that the labels fit: Monday, Wednesday, Friday and Sunday
+const LABELED = [0, 2, 4, 6]
 
 export type Range = { first: dayjs.Dayjs, last: dayjs.Dayjs }  // inclusive days
 
