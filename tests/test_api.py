@@ -240,12 +240,13 @@ class TestApi(unittest.TestCase):
                                                              until='2025-02-06T13:30:00Z', category='regional')], [1])
 
     def test_playsByStation(self):
-        def by_station(url):
-            return [(e['station']['name'], e['plays']) for e in self.get(url)]
+        def by_station(url, **params):
+            return [(e['station']['name'], e['plays']) for e in self.get(url, **params)]
 
         self.assertEqual(by_station('/api/v1/interprets/1/plays-by-station'), [('Dvojka', 1), ('Radiožurnál', 1)])
         self.assertEqual(by_station('/api/v1/tracks/2/plays-by-station'), [('Radiožurnál', 1)])
         self.assertEqual(by_station('/api/v1/tracks/99/plays-by-station'), [])
+        self.assertEqual(by_station('/api/v1/interprets/1/plays-by-station', until='2025-02-06T12:30:00Z'), [('Radiožurnál', 1)])
 
     def test_playsByHour(self):
         # T0 is Thursday 13:00 in Prague
@@ -271,6 +272,12 @@ class TestApi(unittest.TestCase):
             'plays': 1, 'stations': 1, 'tracks': 1,
             'first_played': '2025-02-06T12:05:00Z', 'first_station': 1, 'last_played': '2025-02-06T12:05:00Z',
         })
+        # the plays of interpret 1: 12:00 on Radiožurnál, 13:00 on Dvojka
+        self.assertEqual(self.summary('/api/v1/interprets/1/summary', since='2025-02-06T12:30:00Z'), {
+            'plays': 1, 'stations': 1, 'tracks': 1,
+            'first_played': '2025-02-06T13:00:00Z', 'first_station': 2, 'last_played': '2025-02-06T13:00:00Z',
+        })
+        self.assertEqual(self.get('/api/v1/tracks/1/summary', station=1)['plays'], 1)
         self.get('/api/v1/tracks/99/summary', 404)
         self.get('/api/v1/interprets/99/summary', 404)
 

@@ -291,7 +291,7 @@ def top_interprets(stats: Stats) -> list[apimodel.InterpretPlays]:
 
 @router.get("/stats/summary")
 def stats_summary(period: Period) -> apimodel.PlaysSummary:
-    """Plays, stations and different tracks in the period, of all stations or one"""
+    """Plays, stations and different tracks in the period, of all stations or the given ones"""
     return plays_summary(period(m.TrackPlayed.select()))
 
 
@@ -462,14 +462,15 @@ def interpret_plays_by_hour(interpret_id: int, period: Period) -> list[apimodel.
 
 
 @router.get("/interprets/{interpret_id}/plays-by-station")
-def interpret_plays_by_station(interpret_id: int) -> list[apimodel.StationPlays]:
-    return plays_by_station(m.TrackPlayed.select().join(m.Track).where(m.Track.interpret == interpret_id))
+def interpret_plays_by_station(interpret_id: int, period: Period) -> list[apimodel.StationPlays]:
+    return plays_by_station(period(m.TrackPlayed.select().join(m.Track).where(m.Track.interpret == interpret_id)))
 
 
 @router.get("/interprets/{interpret_id}/summary")
-def interpret_summary(interpret_id: int) -> apimodel.PlaysSummary:
+def interpret_summary(interpret_id: int, period: Period) -> apimodel.PlaysSummary:
+    """Of the period and stations when given, otherwise of all the plays"""
     m.Interpret.get_by_id(interpret_id)
-    return plays_summary(m.TrackPlayed.select().join(m.Track).where(m.Track.interpret == interpret_id))
+    return plays_summary(period(m.TrackPlayed.select().join(m.Track).where(m.Track.interpret == interpret_id)))
 
 
 @router.get("/tracks")
@@ -511,11 +512,12 @@ def track_plays_by_hour(track_id: int, period: Period) -> list[apimodel.HourPlay
 
 
 @router.get("/tracks/{track_id}/plays-by-station")
-def track_plays_by_station(track_id: int) -> list[apimodel.StationPlays]:
-    return plays_by_station(m.TrackPlayed.select().where(m.TrackPlayed.track == track_id))
+def track_plays_by_station(track_id: int, period: Period) -> list[apimodel.StationPlays]:
+    return plays_by_station(period(m.TrackPlayed.select().where(m.TrackPlayed.track == track_id)))
 
 
 @router.get("/tracks/{track_id}/summary")
-def track_summary(track_id: int) -> apimodel.PlaysSummary:
+def track_summary(track_id: int, period: Period) -> apimodel.PlaysSummary:
+    """Of the period and stations when given, otherwise of all the plays"""
     m.Track.get_by_id(track_id)
-    return plays_summary(m.TrackPlayed.select().where(m.TrackPlayed.track == track_id))
+    return plays_summary(period(m.TrackPlayed.select().where(m.TrackPlayed.track == track_id)))
