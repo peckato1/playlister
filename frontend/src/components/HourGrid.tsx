@@ -102,7 +102,7 @@ export default function HourGrid({
   return (
     <Section title={title} subtitle={subtitle}>
       {hours.isLoading ? <Loading /> : (hours.data ?? []).length === 0
-        ? <Typography color="text.secondary">Not played in this period.</Typography>
+        ? <Typography color="text.secondary">Not played.</Typography>
         : <Box sx={{ opacity: hours.isPlaceholderData ? 0.6 : 1 }}><Grid data={hours.data!} /></Box>}
     </Section>
   )

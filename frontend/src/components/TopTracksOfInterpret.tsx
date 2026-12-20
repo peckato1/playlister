@@ -7,31 +7,40 @@ import TableCell from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
+import Typography from '@mui/material/Typography';
 import Loading from './Loading';
 import TrackName from './TrackName';
 import Section from './layout/Section';
-import { useApi } from '../hooks/useApi';
+import { Params, useApi } from '../hooks/useApi';
 import { TrackPlays } from '../model';
 
 const COLLAPSED = 10
 
+interface Props {
+  interpretId: string;
+  tracks?: number;  // played in the period
+  params?: Params;  // e.g. the period
+  text?: string;  // of the period, e.g. 'of all time'
+}
+
 /** The interpret's tracks by the number of plays, with bars relative to the most played */
-export default function TopTracksOfInterpret({ interpretId, tracks }: { interpretId: string, tracks?: number }) {
+export default function TopTracksOfInterpret({ interpretId, tracks, params = {}, text }: Props) {
   const [expanded, setExpanded] = useState(false)
-  const top = useApi<TrackPlays[]>('/stats/top-tracks', { interpret: interpretId, limit: expanded ? 500 : COLLAPSED },
+  const top = useApi<TrackPlays[]>('/stats/top-tracks', { ...params, interpret: interpretId, limit: expanded ? 500 : COLLAPSED },
     { keepPrevious: true })
   const max = top.data?.[0]?.plays ?? 1
 
   return (
     <Section
       title="Most played tracks"
+      subtitle={text && `Plays ${text}`}
       action={tracks !== undefined && tracks > COLLAPSED && (
         <Button size="small" onClick={() => setExpanded(!expanded)} sx={{ minHeight: 36 }}>
           {expanded ? `Show top ${COLLAPSED}` : `Show all ${tracks} tracks`}
         </Button>
       )}
     >
-      {top.isLoading ? <Loading /> : (
+      {top.isLoading ? <Loading /> : top.data?.length === 0 ? <Typography color="text.secondary">Not played {text}.</Typography> : (
         <TableContainer>
           <Table size="small">
             <TableHead>

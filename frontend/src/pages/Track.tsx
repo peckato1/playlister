@@ -5,6 +5,7 @@ import HourGrid from '../components/HourGrid';
 import Link from '../components/Link';
 import MusicServiceLinks from '../components/MusicServiceLinks';
 import PlaysOverTime from '../components/PlaysOverTime';
+import PageFilterBar from '../components/PageFilterBar';
 import PlaysTable from '../components/PlaysTable';
 import StationBars from '../components/StationBars';
 import StatTiles from '../components/StatTiles';
@@ -13,11 +14,14 @@ import Page from '../components/layout/Page';
 import PageHeader from '../components/layout/PageHeader';
 import { useApi } from '../hooks/useApi';
 import { PlaysSummary, Track } from '../model';
+import { usePageFilter } from '../pageFilter';
 
 export default function TrackPage() {
   const { trackId } = useParams()
   const track = useApi<Track>(`/tracks/${trackId}`)
-  const summary = useApi<PlaysSummary>(`/tracks/${trackId}/summary`)
+  const filter = usePageFilter()
+  const debut = useApi<PlaysSummary>(`/tracks/${trackId}/summary`)  // of all the plays
+  const summary = useApi<PlaysSummary>(`/tracks/${trackId}/summary`, filter.params, { keepPrevious: true })
   const interpret = track.data?.interpret
 
   return (
@@ -29,16 +33,15 @@ export default function TrackPage() {
         meta={interpret && <>by <Link to={`/interprets/${interpret.id}`} sx={{ fontWeight: 600, color: 'text.primary' }}>{interpret.name}</Link></>}
         actions={track.data && <MusicServiceLinks interpret={track.data.interpret.name} track={track.data.name} />}
       />
-      <StatTiles tiles={summaryTiles(summary.data, 'stations')} />
-      <PlaysOverTime
-        resource={`/tracks/${trackId}/plays`}
-        firstYear={summary.data?.first_played ? dayjs(summary.data.first_played).year() : undefined}
-      />
+      <PageFilterBar filter={filter} firstYear={debut.data?.first_played ? dayjs(debut.data.first_played).year() : undefined} />
+      <StatTiles tiles={summaryTiles(summary.data, 'stations', debut.data)} />
+      <PlaysOverTime resource={`/tracks/${trackId}/plays`} filter={filter} />
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2, alignItems: 'start' }}>
-        <StationBars resource={`/tracks/${trackId}/plays-by-station`} />
-        <HourGrid resource={`/tracks/${trackId}/plays-by-hour`} />
+        <StationBars resource={`/tracks/${trackId}/plays-by-station`} params={filter.params} text={filter.text} />
+        <HourGrid resource={`/tracks/${trackId}/plays-by-hour`} params={filter.params}
+          subtitle={`Plays per weekday and hour ${filter.text}, Prague time`} />
       </Box>
-      <PlaysTable resource={`/tracks/${trackId}/played`} />
+      <PlaysTable resource={`/tracks/${trackId}/played`} params={filter.params} text={filter.text} />
     </Page>
   )
 }

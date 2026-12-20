@@ -46,11 +46,11 @@ function formatMonth(month: string) {
 
 interface MonthChartProps {
   data: MonthPlays[];
-  selected?: string | null;  // month, YYYY-MM
+  isSelected?: (month: string) => boolean;  // of a month, YYYY-MM, e.g. in the period of the page
   onSelect?: (month: string) => void;  // of a month with plays
 }
 
-export function MonthChart({ data, selected, onSelect }: MonthChartProps) {
+export function MonthChart({ data, isSelected, onSelect }: MonthChartProps) {
   const theme = useTheme()
   const [ref, width] = useWidth()
   const [hovered, setHovered] = useState<number | null>(null)
@@ -90,8 +90,8 @@ export function MonthChart({ data, selected, onSelect }: MonthChartProps) {
                 {d.plays > 0 && (
                   <path
                     d={barPath(x + (band - barWidth) / 2, y(d.plays), barWidth, y(0) - y(d.plays))}
-                    fill={d.month === selected ? theme.palette.primary.dark : theme.palette.primary.main}
-                    opacity={hovered === null || hovered === i || d.month === selected ? 1 : 0.5}
+                    fill={isSelected?.(d.month) ? theme.palette.primary.dark : theme.palette.primary.main}
+                    opacity={hovered === null || hovered === i || isSelected?.(d.month) ? 1 : 0.5}
                   />
                 )}
                 {showLabel && (

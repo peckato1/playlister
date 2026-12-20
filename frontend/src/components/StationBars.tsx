@@ -3,20 +3,26 @@ import Typography from '@mui/material/Typography';
 import Link from './Link';
 import Loading from './Loading';
 import Section from './layout/Section';
-import { useApi } from '../hooks/useApi';
+import { Params, useApi } from '../hooks/useApi';
 import { StationPlays } from '../model';
 
+interface Props {
+  resource: string;  // of the plays by station
+  params?: Params;  // e.g. the period
+  text?: string;  // of the period, e.g. 'of all time'
+}
+
 /** Plays on each station as bars, the most first; the values are labeled, so the bars need no axis */
-export default function StationBars({ resource }: { resource: string }) {
-  const stations = useApi<StationPlays[]>(resource)
+export default function StationBars({ resource, params = {}, text = 'of all time' }: Props) {
+  const stations = useApi<StationPlays[]>(resource, params, { keepPrevious: true })
   const data = stations.data ?? []
   const max = Math.max(1, ...data.map(d => d.plays))
   const total = data.reduce((sum, d) => sum + d.plays, 0)
 
   return (
-    <Section title="Stations" subtitle={stations.data && data.length > 0 && 'Plays on each station of all time'}>
+    <Section title="Stations" subtitle={`Plays on each station ${text}`}>
       {stations.isLoading ? <Loading /> : data.length === 0 ? (
-        <Typography color="text.secondary">Not played yet.</Typography>
+        <Typography color="text.secondary">Not played {text}.</Typography>
       ) : (
         <Box component="ol" sx={{
           m: 0, p: 0, listStyle: 'none', display: 'grid', alignItems: 'center',
