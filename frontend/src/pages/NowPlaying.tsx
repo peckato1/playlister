@@ -11,13 +11,9 @@ import QuickStats from '../components/QuickStats';
 import StationCard from '../components/StationCard';
 import { useApi } from '../hooks/useApi';
 import { StationNow } from '../model';
+import { CATEGORIES } from '../stations';
 
 const REFRESH = 15  // seconds, as long as the server caches it
-
-const GROUPS = [
-  { category: 'national', title: 'National' },
-  { category: 'regional', title: 'Regional' },
-]
 
 export default function NowPlaying() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -26,10 +22,10 @@ export default function NowPlaying() {
 
   const stations = (now.data ?? []).filter(s => !onlyMusic || s.status === 'music')
   const groups = [
-    ...GROUPS,
+    ...CATEGORIES,
     // categories the UI does not know yet
     ...[...new Set(stations.map(s => s.station.category))]
-      .filter(c => !GROUPS.some(g => g.category === c))
+      .filter(c => !CATEGORIES.some(g => g.category === c))
       .map(c => ({ category: c, title: c })),
   ]
 

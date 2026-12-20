@@ -18,6 +18,7 @@ import Section from './layout/Section';
 import { useApi } from '../hooks/useApi';
 import { InterpretPlays, Paginated, TrackPlays, TrendingTrack } from '../model';
 import { Period, PERIODS, sinceOf } from '../period';
+import { StationChoice, onStations, stationParams } from '../stations';
 
 const LIMIT = 50
 const SHORT = 10  // rows shown until the table is expanded
@@ -92,9 +93,9 @@ function TopTable({ id, title, column, subtitle, extraColumn, empty = 'Nothing p
   )
 }
 
-/** The most played tracks and interprets in the period, of all stations or one */
-export default function TopLists({ period, station }: { period: Period, station?: number }) {
-  const params = useMemo(() => ({ limit: LIMIT, since: sinceOf(period), station }), [period, station])
+/** The most played tracks and interprets in the period, of all stations, a category or one */
+export default function TopLists({ period, station = '' }: { period: Period, station?: StationChoice }) {
+  const params = useMemo(() => ({ limit: LIMIT, since: sinceOf(period), ...stationParams(station) }), [period, station])
 
   const tracks = useApi<TrackPlays[]>('/stats/top-tracks', params, { keepPrevious: true })
   const interprets = useApi<InterpretPlays[]>('/stats/top-interprets', params, { keepPrevious: true })
@@ -130,8 +131,8 @@ export default function TopLists({ period, station }: { period: Period, station?
           id="new-tracks"
           title="New tracks"
           column="Track"
-          subtitle={newTotal !== undefined && `${newTotal.toLocaleString()} first played ${station === undefined ? '' : 'on this station '}`
-            + PERIODS[period].text + ', the most played first'}
+          subtitle={newTotal !== undefined && [`${newTotal.toLocaleString()} first played`, onStations(station), PERIODS[period].text].filter(Boolean).join(' ')
+            + ', the most played first'}
           empty="No new tracks in this period."
           isLoading={newTracks.isLoading}
           rows={newTracks.data?.data.map(e => ({ key: e.track.id, plays: e.plays, name: <TrackName track={e.track} interpret={e.track.interpret} /> }))}

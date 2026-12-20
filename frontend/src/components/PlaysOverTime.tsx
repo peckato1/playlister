@@ -13,6 +13,7 @@ import StationSelect from './StationSelect';
 import Section from './layout/Section';
 import { useApi } from '../hooks/useApi';
 import { usePlaysFilter } from '../playsFilter';
+import { StationChoice, onStations, stationParams } from '../stations';
 
 interface Props {
   resource: string;  // of the plays, without the -by-day or -by-month suffix
@@ -37,9 +38,8 @@ export default function PlaysOverTime({ resource, firstYear }: Props) {
   const [scale, setScale] = useState<'day' | 'month'>('day')
   const [view, setView] = useState<'chart' | 'table'>('chart')
   const [period, setPeriod] = useState('last')  // or a year, of the days
-  const [station, setStation] = useState<number | ''>('')
+  const [station, setStation] = useState<StationChoice>('')
   const range = rangeOf(period)
-  const stationParam = station === '' ? undefined : station
   // a click on a day or a month shows its plays in the table of the page
   const { filter, show } = usePlaysFilter()
   const showDay = (day: string) => show({ day }, station)
@@ -48,9 +48,9 @@ export default function PlaysOverTime({ resource, firstYear }: Props) {
   const days = useApi<DayPlays[]>(`${resource}-by-day`, {
     since: range.first.toISOString(),
     until: range.last.add(1, 'day').toISOString(),
-    station: stationParam,
+    ...stationParams(station),
   }, { keepPrevious: true, enabled: scale === 'day' })
-  const months = useApi<MonthPlays[]>(`${resource}-by-month`, { station: stationParam },
+  const months = useApi<MonthPlays[]>(`${resource}-by-month`, stationParams(station),
     { keepPrevious: true, enabled: scale === 'month' })
 
   const current = scale === 'day' ? days : months
@@ -73,7 +73,7 @@ export default function PlaysOverTime({ resource, firstYear }: Props) {
       : dayData.length === 0 ? <Typography color="text.secondary">Not played in this period.</Typography>
       : <DayTable data={dayData} onSelect={showDay} />
   } else {
-    body = monthData.length === 0 ? <Typography color="text.secondary">Not played{station === '' ? '' : ' on this station'}.</Typography>
+    body = monthData.length === 0 ? <Typography color="text.secondary">Not played {onStations(station)}.</Typography>
       : view === 'chart' ? <MonthChart data={monthData} selected={filter.month} onSelect={showMonth} />
       : <MonthTable data={monthData} onSelect={showMonth} />
   }

@@ -18,10 +18,11 @@ import Section from './layout/Section';
 import { useApi } from '../hooks/useApi';
 import { Paginated, TrackPlayed } from '../model';
 import { PLAYED_ID, rangeOfFilter, usePlaysFilter } from '../playsFilter';
+import { onStations, stationParams } from '../stations';
 import { DAY_FORMAT } from '../time';
 
 interface Props {
-  resource: string;  // of the paginated plays, with optional since, until and station parameters
+  resource: string;  // of the paginated plays, with optional since, until, station and category parameters
   showTrack?: boolean;
 }
 
@@ -39,7 +40,7 @@ export default function PlaysTable({ resource, showTrack = false }: Props) {
   const [pageSize, setPageSize] = useState(25)
 
   const played = useApi<Paginated<TrackPlayed>>(resource, {
-    page: page + 1, limit: pageSize, sort: '-start', station: station === '' ? undefined : station,
+    page: page + 1, limit: pageSize, sort: '-start', ...stationParams(station),
     since: range?.since.toISOString(), until: range?.until.toISOString(),
   }, { keepPrevious: true })
 
@@ -63,7 +64,7 @@ export default function PlaysTable({ resource, showTrack = false }: Props) {
     >
       {played.isLoading ? <Loading /> : played.data?.data.length === 0 ? (
         <Typography color="text.secondary">
-          {`Not played${station === '' ? '' : ' on this station'}${rangeText ? ` ${rangeText}` : ' yet'}.`}
+          {['Not played', onStations(station), rangeText ?? 'yet'].filter(Boolean).join(' ') + '.'}
         </Typography>
       ) : (
         <>

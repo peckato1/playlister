@@ -1,21 +1,22 @@
 import { useSearchParams } from 'react-router';
 import dayjs from 'dayjs';
+import { StationChoice, parseStationChoice } from './stations';
 
 export const PLAYED_ID = 'played'  // of the table of the plays, to scroll to it
 
 interface Filter {
   day: string | null;  // YYYY-MM-DD
   month: string | null;  // YYYY-MM
-  station: number | '';  // '' for all stations
+  station: StationChoice;
 }
 
-/** The plays shown in the table of a track or interpret, kept in the URL: a day or a month, a station */
+/** The plays shown in the table of a track or interpret, kept in the URL: a day or a month, a station or a category */
 export function usePlaysFilter() {
   const [searchParams, setSearchParams] = useSearchParams()
   const filter: Filter = {
     day: searchParams.get('day'),
     month: searchParams.get('month'),
-    station: searchParams.get('station') ? Number(searchParams.get('station')) : '',
+    station: parseStationChoice(searchParams.get('station')),
   }
 
   const update = (changes: Partial<Filter>, options: { replace?: boolean } = {}) => setSearchParams(params => {
@@ -26,8 +27,8 @@ export function usePlaysFilter() {
     return params
   }, options)
 
-  /** Show the plays of a day or a month, optionally of one station, and scroll to them */
-  const show = (period: { day: string } | { month: string }, station: number | '') => {
+  /** Show the plays of a day or a month, optionally of some stations, and scroll to them */
+  const show = (period: { day: string } | { month: string }, station: StationChoice) => {
     update({ day: null, month: null, ...period, station })
     // after the table has the new parameters
     setTimeout(() => document.getElementById(PLAYED_ID)?.scrollIntoView({ behavior: 'smooth' }))
