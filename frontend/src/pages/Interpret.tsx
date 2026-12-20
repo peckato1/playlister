@@ -35,7 +35,8 @@ export default function InterpretPage() {
       <PageFilterBar filter={filter} firstYear={all?.first_played ? dayjs(all.first_played).year() : undefined} />
       <StatTiles tiles={summaryTiles(summary.data, 'tracks', all)} />
       <PlaysOverTime resource={`/interprets/${interpretId}/plays`} filter={filter} />
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2, alignItems: 'start' }}>
+      {/* of the same height, the stations collapsed to about that of the hour grid */}
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2, alignItems: 'stretch' }}>
         <StationBars resource={`/interprets/${interpretId}/plays-by-station`} params={filter.params} text={filter.text} />
         <HourGrid resource={`/interprets/${interpretId}/plays-by-hour`} params={filter.params}
           subtitle={`Plays per weekday and hour ${filter.text}, Prague time`} />

@@ -36,7 +36,8 @@ export default function TrackPage() {
       <PageFilterBar filter={filter} firstYear={debut.data?.first_played ? dayjs(debut.data.first_played).year() : undefined} />
       <StatTiles tiles={summaryTiles(summary.data, 'stations', debut.data)} />
       <PlaysOverTime resource={`/tracks/${trackId}/plays`} filter={filter} />
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2, alignItems: 'start' }}>
+      {/* of the same height, the stations collapsed to about that of the hour grid */}
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2, alignItems: 'stretch' }}>
         <StationBars resource={`/tracks/${trackId}/plays-by-station`} params={filter.params} text={filter.text} />
         <HourGrid resource={`/tracks/${trackId}/plays-by-hour`} params={filter.params}
           subtitle={`Plays per weekday and hour ${filter.text}, Prague time`} />
