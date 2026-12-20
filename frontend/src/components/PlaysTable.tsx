@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -13,6 +14,7 @@ import Loading from './Loading';
 import TrackName from './TrackName';
 import Section from './layout/Section';
 import { Params, useApi } from '../hooks/useApi';
+import { formatDate } from '../i18n/format';
 import { Paginated, TrackPlayed } from '../model';
 import { DAY_FORMAT } from '../time';
 
@@ -25,6 +27,7 @@ interface Props {
 
 /** The plays, newest first; the time links to the station's playlist at that time */
 export default function PlaysTable({ resource, showTrack = false, params = {}, text }: Props) {
+  const { t } = useTranslation()
   // back to the first page when the period or stations change
   const filterKey = JSON.stringify(params)
   const [paging, setPaging] = useState({ key: filterKey, page: 0 })
@@ -38,20 +41,22 @@ export default function PlaysTable({ resource, showTrack = false, params = {}, t
 
   return (
     <Section
-      title="Played"
-      subtitle={total !== undefined && `${total.toLocaleString()} ${total === 1 ? 'time' : 'times'}${text ? ` ${text}` : ''}, newest first`}
+      title={t('played.title')}
+      subtitle={total !== undefined && (text
+        ? t('played.subtitle', { times: t('count.times', { count: total }), period: text })
+        : t('played.subtitleAll', { times: t('count.times', { count: total }) }))}
     >
       {played.isLoading ? <Loading /> : played.data?.data.length === 0 ? (
-        <Typography color="text.secondary">Not played{text ? ` ${text}` : ' yet'}.</Typography>
+        <Typography color="text.secondary">{text ? t('played.notPlayed', { period: text }) : t('played.notYet')}</Typography>
       ) : (
         <>
           <TableContainer>
             <Table size="small" sx={{ opacity: played.isPlaceholderData ? 0.6 : 1 }}>
               <TableHead>
                 <TableRow>
-                  <TableCell sx={{ width: '25%' }}>When</TableCell>
-                  {showTrack && <TableCell>Track</TableCell>}
-                  <TableCell>Station</TableCell>
+                  <TableCell sx={{ width: '25%' }}>{t('played.when')}</TableCell>
+                  {showTrack && <TableCell>{t('played.track')}</TableCell>}
+                  <TableCell>{t('played.station')}</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -61,7 +66,7 @@ export default function PlaysTable({ resource, showTrack = false, params = {}, t
                     <TableRow key={`${p.start}-${p.station.id}-${p.track.id}`}>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
                         <Link to={`/stations/${p.station.id}?day=${start.format(DAY_FORMAT)}&at=${start.format('HH:mm')}`}>
-                          {start.format('ddd D MMM YYYY, HH:mm')}
+                          {formatDate(start, 'dayTime')}
                         </Link>
                       </TableCell>
                       {showTrack && <TableCell><TrackName track={p.track} /></TableCell>}

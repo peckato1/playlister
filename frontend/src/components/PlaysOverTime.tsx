@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import Box from '@mui/material/Box';
 import ToggleButton from '@mui/material/ToggleButton';
@@ -9,6 +10,7 @@ import { MonthChart, MonthPlays, MonthTable } from './PlaysByMonthChart';
 import { DayPlays, DayTable, Heatmap, Range } from './PlaysPerDay';
 import Section from './layout/Section';
 import { useApi } from '../hooks/useApi';
+import { formatNumber } from '../i18n/format';
 import { PageFilter } from '../pageFilter';
 import { onStations, stationParams } from '../stations';
 import { DAY_FORMAT } from '../time';
@@ -29,16 +31,13 @@ function heatmapRange(filter: PageFilter): Range {
   return { first: last.subtract(364, 'day'), last }
 }
 
-function plural(n: number, word: string) {
-  return `${n.toLocaleString()} ${n === 1 ? word : `${word}s`}`
-}
-
 /**
  * Plays per day of a year as a calendar heatmap, or per month of all time as bars; either also as a table. Of the
  * stations of the page, and an overview of its period: what is outside of it is faded, a click on a day or a month
  * sets the period of the page.
  */
 export default function PlaysOverTime({ resource, filter }: Props) {
+  const { t } = useTranslation()
   const [scale, setScale] = useState<'day' | 'month'>('day')
   const [view, setView] = useState<'chart' | 'table'>('chart')
   const range = heatmapRange(filter)
@@ -55,46 +54,51 @@ export default function PlaysOverTime({ resource, filter }: Props) {
   const dayData = days.data ?? []
   const monthData = months.data ?? []
   const total = dayData.reduce((sum, d) => sum + d.plays, 0)
-  const rangeText = filter.from || filter.to ? `in ${range.first.year()}` : 'in the last 365 days'
+  const rangeText = filter.from || filter.to ? t('overTime.inYear', { year: range.first.year() }) : t('overTime.lastYear')
   // a month is in the period when some of its days are
   const monthInPeriod = (month: string) => filter.inPeriod(`${month}-01`, dayjs(`${month}-01`).endOf('month').format(DAY_FORMAT))
 
   let subtitle
-  if (scale === 'month') subtitle = 'All months, in Prague time'
-  else if (days.data) subtitle = total === 0 ? `Not played ${rangeText}` : `${plural(total, 'play')} on ${plural(dayData.length, 'day')} ${rangeText}`
+  if (scale === 'month') subtitle = t('overTime.allMonths')
+  else if (days.data) {
+    subtitle = total === 0 ? t('overTime.notPlayed', { when: rangeText }) : t('overTime.total', {
+      plays: t('count.plays', { count: total }), days: t('count.days', { count: dayData.length }),
+      dayCount: formatNumber(dayData.length), range: rangeText,
+    })
+  }
 
   let body
   if (current.isLoading) body = <Loading />
   else if (scale === 'day') {
     body = view === 'chart' ? <Heatmap data={dayData} range={range} inPeriod={filter.inPeriod} onSelect={filter.showDay} />
-      : dayData.length === 0 ? <Typography color="text.secondary">Not played {rangeText}.</Typography>
+      : dayData.length === 0 ? <Typography color="text.secondary">{t('overTime.notPlayed', { when: rangeText })}.</Typography>
       : <DayTable data={dayData} onSelect={filter.showDay} />
   } else {
-    body = monthData.length === 0 ? <Typography color="text.secondary">Not played {onStations(filter.station)}.</Typography>
+    body = monthData.length === 0 ? <Typography color="text.secondary">{t('overTime.notPlayed', { when: onStations(filter.station) }).trim()}.</Typography>
       : view === 'chart' ? <MonthChart data={monthData} inPeriod={monthInPeriod} onSelect={filter.showMonth} />
       : <MonthTable data={monthData} onSelect={filter.showMonth} />
   }
 
   return (
     <Section
-      title="Plays over time"
+      title={t('overTime.title')}
       subtitle={subtitle}
       action={
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
-          <ToggleButtonGroup value={scale} exclusive size="small" aria-label="Plays per" onChange={(_, v) => v && setScale(v)}>
-            <ToggleButton value="day">Per day</ToggleButton>
-            <ToggleButton value="month">Per month</ToggleButton>
+          <ToggleButtonGroup value={scale} exclusive size="small" aria-label={t('overTime.scale')} onChange={(_, v) => v && setScale(v)}>
+            <ToggleButton value="day">{t('overTime.perDay')}</ToggleButton>
+            <ToggleButton value="month">{t('overTime.perMonth')}</ToggleButton>
           </ToggleButtonGroup>
-          <ToggleButtonGroup value={view} exclusive size="small" aria-label="View" onChange={(_, v) => v && setView(v)}>
-            <ToggleButton value="chart">Chart</ToggleButton>
-            <ToggleButton value="table">Table</ToggleButton>
+          <ToggleButtonGroup value={view} exclusive size="small" aria-label={t('overTime.view')} onChange={(_, v) => v && setView(v)}>
+            <ToggleButton value="chart">{t('overTime.chart')}</ToggleButton>
+            <ToggleButton value="table">{t('overTime.table')}</ToggleButton>
           </ToggleButtonGroup>
         </Box>
       }
     >
       <Box sx={{ opacity: current.isPlaceholderData ? 0.6 : 1 }}>{body}</Box>
       {(scale === 'day' ? dayData.length : monthData.length) > 0 && view === 'chart' && (
-        <Typography variant="caption" color="text.secondary">Click a {scale} to show only it on the whole page.</Typography>
+        <Typography variant="caption" color="text.secondary">{scale === 'day' ? t('overTime.clickDay') : t('overTime.clickMonth')}</Typography>
       )}
     </Section>
   )

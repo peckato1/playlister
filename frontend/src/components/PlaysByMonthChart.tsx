@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import Box from '@mui/material/Box';
 import MuiLink from '@mui/material/Link';
@@ -12,6 +13,7 @@ import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import { useTheme } from '@mui/material/styles';
 import { useWidth } from '../hooks/useWidth';
+import { formatDate, formatNumber } from '../i18n/format';
 
 export interface MonthPlays {
   month: string; // YYYY-MM
@@ -41,7 +43,7 @@ function barPath(x: number, y: number, w: number, h: number) {
 }
 
 function formatMonth(month: string) {
-  return dayjs(`${month}-01`).format('MMMM YYYY')
+  return formatDate(`${month}-01`, 'month')
 }
 
 interface MonthChartProps {
@@ -51,6 +53,7 @@ interface MonthChartProps {
 }
 
 export function MonthChart({ data, inPeriod, onSelect }: MonthChartProps) {
+  const { t } = useTranslation()
   const theme = useTheme()
   const [ref, width] = useWidth()
   const [hovered, setHovered] = useState<number | null>(null)
@@ -70,12 +73,12 @@ export function MonthChart({ data, inPeriod, onSelect }: MonthChartProps) {
   return (
     <Box ref={ref} sx={{ position: 'relative', width: '100%' }}>
       {width > 0 && (
-        <svg width={width} height={HEIGHT} role="img" aria-label="Plays per month" onMouseLeave={() => setHovered(null)}>
-          {ticks.map(t => (
-            <g key={t}>
-              <line x1={MARGIN.left} x2={width - MARGIN.right} y1={y(t)} y2={y(t)} stroke={theme.palette.divider} strokeWidth={1} />
-              <text x={MARGIN.left - 6} y={y(t)} textAnchor="end" dominantBaseline="middle" style={textStyle}>
-                {t.toLocaleString()}
+        <svg width={width} height={HEIGHT} role="img" aria-label={t('heat.monthsLabel')} onMouseLeave={() => setHovered(null)}>
+          {ticks.map(tick => (
+            <g key={tick}>
+              <line x1={MARGIN.left} x2={width - MARGIN.right} y1={y(tick)} y2={y(tick)} stroke={theme.palette.divider} strokeWidth={1} />
+              <text x={MARGIN.left - 6} y={y(tick)} textAnchor="end" dominantBaseline="middle" style={textStyle}>
+                {formatNumber(tick)}
               </text>
             </g>
           ))}
@@ -97,7 +100,7 @@ export function MonthChart({ data, inPeriod, onSelect }: MonthChartProps) {
                 )}
                 {showLabel && (
                   <text x={x + band / 2} y={HEIGHT - MARGIN.bottom + 16} textAnchor="middle" style={textStyle}>
-                    {month.format('MMM')}
+                    {formatDate(month, 'monthShort')}
                   </text>
                 )}
                 {showYear && (
@@ -134,9 +137,9 @@ export function MonthChart({ data, inPeriod, onSelect }: MonthChartProps) {
         >
           <Typography variant="caption" color="text.secondary" component="div">{formatMonth(hoveredEntry.month)}</Typography>
           <Typography variant="body2" component="div" sx={{ fontWeight: 600 }}>
-            {hoveredEntry.plays.toLocaleString()} {hoveredEntry.plays === 1 ? 'play' : 'plays'}
+            {t('count.plays', { count: hoveredEntry.plays })}
           </Typography>
-          {onSelect && hoveredEntry.plays > 0 && <Typography variant="caption" color="text.secondary">Click for the plays</Typography>}
+          {onSelect && hoveredEntry.plays > 0 && <Typography variant="caption" color="text.secondary">{t('heat.click')}</Typography>}
         </Paper>
       )}
     </Box>
@@ -144,13 +147,14 @@ export function MonthChart({ data, inPeriod, onSelect }: MonthChartProps) {
 }
 
 export function MonthTable({ data, onSelect }: { data: MonthPlays[], onSelect?: (month: string) => void }) {
+  const { t } = useTranslation()
   return (
     <TableContainer sx={{ maxHeight: HEIGHT + 120 }}>
       <Table size="small" stickyHeader>
         <TableHead>
           <TableRow>
-            <TableCell>Month</TableCell>
-            <TableCell align="right">Plays</TableCell>
+            <TableCell>{t('heat.month')}</TableCell>
+            <TableCell align="right">{t('heat.plays')}</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
@@ -161,7 +165,7 @@ export function MonthTable({ data, onSelect }: { data: MonthPlays[], onSelect?: 
                   ? <MuiLink component="button" color="inherit" onClick={() => onSelect(d.month)}>{formatMonth(d.month)}</MuiLink>
                   : formatMonth(d.month)}
               </TableCell>
-              <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>{d.plays.toLocaleString()}</TableCell>
+              <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatNumber(d.plays)}</TableCell>
             </TableRow>
           ))}
         </TableBody>

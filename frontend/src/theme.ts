@@ -16,7 +16,8 @@ const line = '#E4E4DF'
 const control = '#D6D6D0'
 const accent = '#3B4FD8'
 
-const theme = createTheme({
+/** For the themes with the texts of the components in a language, see Localized */
+export const themeOptions: Parameters<typeof createTheme>[0] = {
   cssVariables: true,
   palette: {
     primary: { main: accent, light: '#EEEEFB' },
@@ -100,6 +101,4 @@ const theme = createTheme({
       styleOverrides: { root: { fontWeight: 600 } },
     },
   },
-});
-
-export default theme;
+};

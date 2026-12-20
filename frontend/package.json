@@ -20,8 +20,11 @@
     "@tanstack/react-query-devtools": "^5.66.6",
     "axios": "^1.7.9",
     "dayjs": "^1.11.13",
+    "i18next": "^27.2.15",
+    "i18next-browser-languagedetector": "^8.3.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "react-i18next": "^18.0.4",
     "react-icons": "^5.4.0",
     "react-router": "^7.1.5"
   },

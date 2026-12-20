@@ -1,14 +1,16 @@
-import dayjs from 'dayjs';
+import { useTranslation } from 'react-i18next';
 import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import Link from './Link';
 import OnAirBadge from './OnAirBadge';
+import { formatDate } from '../i18n/format';
 import { StationNow } from '../model';
 
 /** What a station is playing now */
 export default function StationCard({ now }: { now: StationNow }) {
-  const since = now.since ? dayjs(now.since).format('HH:mm') : undefined
+  const { t } = useTranslation()
+  const since = now.since ? formatDate(now.since, 'time') : undefined
 
   return (
     <Paper component="article" sx={{ p: 2, minHeight: 150, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
@@ -30,12 +32,12 @@ export default function StationCard({ now }: { now: StationNow }) {
         </Box>
       ) : (
         <Typography variant="body2" color="text.secondary">
-          {now.status === 'no_music' ? 'Speech or a programme without a playlist.' : 'Český rozhlas did not say what is on air.'}
+          {now.status === 'no_music' ? t('stationCard.noMusic') : t('stationCard.unknown')}
         </Typography>
       )}
 
       <Link to={`/stations/${now.station.id}`} color="primary" variant="body2" sx={{ mt: 'auto', fontWeight: 500, fontSize: 13 }}>
-        Today’s playlist →
+        {t('stationCard.playlist')}
       </Link>
     </Paper>
   )

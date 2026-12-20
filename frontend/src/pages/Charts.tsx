@@ -1,20 +1,23 @@
 import { useSearchParams } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import StationSelect from '../components/StationSelect';
 import TopLists, { PeriodToggle } from '../components/TopLists';
-import { PERIODS, usePeriod } from '../period';
+import { periodText, usePeriod } from '../period';
 import Page from '../components/layout/Page';
 import PageHeader from '../components/layout/PageHeader';
 import { useApi } from '../hooks/useApi';
 import { Station } from '../model';
-import { CATEGORIES, StationChoice, parseStationChoice } from '../stations';
+import { StationChoice, categoryText, isCategory, parseStationChoice } from '../stations';
 
 export default function Charts() {
+  const { t } = useTranslation()
   const [period, setPeriod] = usePeriod()
   const [searchParams, setSearchParams] = useSearchParams()
   const station = parseStationChoice(searchParams.get('station'))
   const stationData = useApi<Station>(`/stations/${station}`, {}, { enabled: typeof station === 'number' })
+  const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
   const stationsText = typeof station === 'number' ? stationData.data?.name ?? ''
-    : CATEGORIES.find(c => c.category === station)?.all.replace(/^All/, 'all') ?? 'all stations'
+    : isCategory(station) ? lowerFirst(categoryText(station, 'all')) : t('stations.allLower')
 
   const setStation = (value: StationChoice) => setSearchParams(params => {
     if (value === '') params.delete('station')
@@ -25,8 +28,8 @@ export default function Charts() {
   return (
     <Page>
       <PageHeader
-        title="Charts"
-        meta={`Most played ${PERIODS[period].text} · ${stationsText}`}
+        title={t('charts.title')}
+        meta={t('charts.meta', { period: periodText(period), stations: stationsText })}
         actions={<>
           <PeriodToggle value={period} onChange={setPeriod} />
           <StationSelect value={station} onChange={setStation} />

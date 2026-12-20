@@ -1,18 +1,16 @@
 import { useSearchParams } from 'react-router';
 import dayjs from 'dayjs';
-import { PERIODS, Period, sinceOf } from './period';
+import i18n from './i18n';
+import { formatDate } from './i18n/format';
+import { PERIODS, Period, periodText, sinceOf } from './period';
 import { StationChoice, parseStationChoice, stationParams } from './stations';
 import { DAY_FORMAT } from './time';
 
 /** The choices of the period: a rolling one, a calendar year as `Y2025`, or dates from and to */
 export type PeriodChoice = Period | `Y${number}` | 'custom'
 
-export const ROLLING: { choice: Period, label: string }[] = [
-  { choice: 'all', label: 'All time' },
-  { choice: 'week', label: 'Last 7 days' },
-  { choice: 'month', label: 'Last 30 days' },
-  { choice: 'year', label: 'Last 365 days' },
-]
+/** The rolling periods of the choice, in its order; labels are `filter.rolling.*` */
+export const ROLLING: Period[] = ['all', 'week', 'month', 'year']
 
 /**
  * What a track or interpret page shows, kept in the URL: a rolling period (`period`, like on the charts) or days
@@ -84,13 +82,14 @@ function valid(day: string | null) {
 }
 
 function describe(choice: PeriodChoice, from: string | null, to: string | null, period: Period) {
-  if (choice.startsWith('Y')) return `in ${choice.slice(1)}`
-  if (choice !== 'custom') return PERIODS[period].text
-  const format = (day: string) => dayjs(day).format('D MMM YYYY')
-  if (from && from === to) return `on ${dayjs(from).format('ddd D MMM YYYY')}`
+  const t = i18n.t
+  if (choice.startsWith('Y')) return t('filter.inYear', { year: choice.slice(1) })
+  if (choice !== 'custom') return periodText(period)
+  const day = (value: string) => formatDate(value, 'day')
+  if (from && from === to) return t('filter.onDay', { day: formatDate(from, 'weekdayDay') })
   if (from && to && from.endsWith('-01') && dayjs(from).endOf('month').format(DAY_FORMAT) === to) {
-    return `in ${dayjs(from).format('MMMM YYYY')}`
+    return t('filter.inMonth', { month: formatDate(from, 'month') })
   }
-  if (from && to) return `from ${format(from)} to ${format(to)}`
-  return from ? `since ${format(from)}` : `until ${format(to!)}`
+  if (from && to) return t('filter.fromTo', { from: day(from), to: day(to) })
+  return from ? t('filter.since', { from: day(from) }) : t('filter.until', { to: day(to!) })
 }

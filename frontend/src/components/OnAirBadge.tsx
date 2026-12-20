@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import Box from '@mui/material/Box';
 
 interface Props {
@@ -7,7 +8,8 @@ interface Props {
 
 /** Whether music is on air; red only for music and never without its label */
 export default function OnAirBadge({ status, since }: Props) {
-  const label = status === 'music' ? 'On air' : status === 'no_music' ? 'No music' : 'Unknown'
+  const { t } = useTranslation()
+  const label = t(`onAir.${status}`)
   return (
     <Box component="span" sx={{
       display: 'inline-flex', alignItems: 'center', gap: 0.75, whiteSpace: 'nowrap',

@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import { useTranslation } from 'react-i18next';
 import Container from '@mui/material/Container';
 import { BASE_PATH } from './config';
 import Header from './components/layout/Header';
@@ -10,6 +11,8 @@ import Track from './pages/Track';
 import Charts from './pages/Charts';
 
 function App() {
+  // all of the pages render again when the language changes, also the parts formatting without the hook
+  useTranslation()
   return (
     <BrowserRouter basename={BASE_PATH}>
       <Header />

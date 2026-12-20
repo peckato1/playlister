@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Table from '@mui/material/Table';
@@ -12,6 +13,7 @@ import Loading from './Loading';
 import TrackName from './TrackName';
 import Section from './layout/Section';
 import { Params, useApi } from '../hooks/useApi';
+import { formatNumber } from '../i18n/format';
 import { TrackPlays } from '../model';
 
 const COLLAPSED = 10
@@ -25,6 +27,7 @@ interface Props {
 
 /** The interpret's tracks by the number of plays, with bars relative to the most played */
 export default function TopTracksOfInterpret({ interpretId, tracks, params = {}, text }: Props) {
+  const { t } = useTranslation()
   const [expanded, setExpanded] = useState(false)
   const top = useApi<TrackPlays[]>('/stats/top-tracks', { ...params, interpret: interpretId, limit: expanded ? 500 : COLLAPSED },
     { keepPrevious: true })
@@ -32,22 +35,22 @@ export default function TopTracksOfInterpret({ interpretId, tracks, params = {},
 
   return (
     <Section
-      title="Most played tracks"
-      subtitle={text && `Plays ${text}`}
+      title={t('interpret.topTitle')}
+      subtitle={text && t('interpret.topSubtitle', { period: text })}
       action={tracks !== undefined && tracks > COLLAPSED && (
         <Button size="small" onClick={() => setExpanded(!expanded)} sx={{ minHeight: 36 }}>
-          {expanded ? `Show top ${COLLAPSED}` : `Show all ${tracks} tracks`}
+          {expanded ? t('interpret.showTop', { count: COLLAPSED }) : t('interpret.showAll', { count: tracks })}
         </Button>
       )}
     >
-      {top.isLoading ? <Loading /> : top.data?.length === 0 ? <Typography color="text.secondary">Not played {text}.</Typography> : (
+      {top.isLoading ? <Loading /> : top.data?.length === 0 ? <Typography color="text.secondary">{t('interpret.notPlayed', { period: text })}</Typography> : (
         <TableContainer>
           <Table size="small">
             <TableHead>
               <TableRow>
                 <TableCell align="right" sx={{ width: '3em' }}>#</TableCell>
-                <TableCell sx={{ width: '55%' }}>Track</TableCell>
-                <TableCell>Plays</TableCell>
+                <TableCell sx={{ width: '55%' }}>{t('interpret.track')}</TableCell>
+                <TableCell>{t('interpret.plays')}</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -60,7 +63,7 @@ export default function TopTracksOfInterpret({ interpretId, tracks, params = {},
                       <Box sx={{ flex: '0 1 220px', minWidth: 0 }}>
                         <Box sx={{ height: 8, width: `${(e.plays / max) * 100}%`, minWidth: 2, bgcolor: 'primary.main', borderRadius: 1 }} />
                       </Box>
-                      <span>{e.plays.toLocaleString()}</span>
+                      <span>{formatNumber(e.plays)}</span>
                     </Box>
                   </TableCell>
                 </TableRow>

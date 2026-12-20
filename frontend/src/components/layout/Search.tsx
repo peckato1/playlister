@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import Autocomplete from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
 import InputAdornment from '@mui/material/InputAdornment';
@@ -9,8 +10,8 @@ import { useApi } from '../../hooks/useApi';
 import { SearchResult } from '../../model';
 
 type Option =
-  { kind: 'Interprets', id: number, name: string, interpret?: undefined, plays: number } |
-  { kind: 'Tracks', id: number, name: string, interpret: string, plays: number }
+  { kind: 'interprets', id: number, name: string, interpret?: undefined, plays: number } |
+  { kind: 'tracks', id: number, name: string, interpret: string, plays: number }
 
 function useDebounced<T>(value: T, ms: number) {
   const [debounced, setDebounced] = useState(value)
@@ -27,6 +28,7 @@ function isTyping(target: EventTarget | null) {
 
 /** Search for interprets and tracks; "/" focuses it, arrows and Enter pick a result */
 export default function Search() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const inputRef = useRef<HTMLInputElement>(null)
   const [input, setInput] = useState('')
@@ -46,9 +48,9 @@ export default function Search() {
   }, [])
 
   const options: Option[] = query === '' || !result.data ? [] : [
-    ...result.data.interprets.map(e => ({ kind: 'Interprets' as const, id: e.interpret.id, name: e.interpret.name, plays: e.plays })),
+    ...result.data.interprets.map(e => ({ kind: 'interprets' as const, id: e.interpret.id, name: e.interpret.name, plays: e.plays })),
     ...result.data.tracks.map(e => ({
-      kind: 'Tracks' as const, id: e.track.id, name: e.track.name, interpret: e.track.interpret.name, plays: e.plays,
+      kind: 'tracks' as const, id: e.track.id, name: e.track.name, interpret: e.track.interpret.name, plays: e.plays,
     })),
   ]
 
@@ -63,19 +65,20 @@ export default function Search() {
         if (!option) return
         setInput('')
         inputRef.current?.blur()
-        navigate(option.kind === 'Interprets' ? `/interprets/${option.id}` : `/tracks/${option.id}`)
+        navigate(option.kind === 'interprets' ? `/interprets/${option.id}` : `/tracks/${option.id}`)
       }}
       open={open && input.trim() !== ''}
       onOpen={() => setOpen(true)}
       onClose={() => setOpen(false)}
       filterOptions={x => x}  // filtered by the server
-      groupBy={o => o.kind}
+      groupBy={o => t(`search.${o.kind}`)}
       getOptionLabel={o => o.name}
       getOptionKey={o => `${o.kind}-${o.id}`}
       isOptionEqualToValue={(a, b) => a.kind === b.kind && a.id === b.id}
       autoHighlight
       loading={result.isFetching && options.length === 0}
-      noOptionsText={`Nothing found for “${input.trim()}”`}
+      noOptionsText={t('search.nothing', { query: input.trim() })}
+      loadingText={t('search.loading')}
       forcePopupIcon={false}
       renderOption={({ key, ...props }, o) => (
         <Box component="li" key={key} {...props} sx={{
@@ -89,7 +92,7 @@ export default function Search() {
             {o.interpret && <Box component="span" sx={{ color: 'text.secondary' }}> · {o.interpret}</Box>}
           </span>
           <Box component="span" sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>
-            {o.plays.toLocaleString()} {o.plays === 1 ? 'play' : 'plays'}
+            {t('count.plays', { count: o.plays })}
           </Box>
         </Box>
       )}
@@ -97,10 +100,10 @@ export default function Search() {
         <TextField
           {...params}
           inputRef={inputRef}
-          placeholder="Search interprets and tracks"
+          placeholder={t('search.placeholder')}
           size="small"
           slotProps={{
-            htmlInput: { ...params.inputProps, 'aria-label': 'Search interprets and tracks' },
+            htmlInput: { ...params.inputProps, 'aria-label': t('search.placeholder') },
             input: {
               ...params.InputProps,
               startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small" /></InputAdornment>,

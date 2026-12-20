@@ -1,4 +1,5 @@
 import { useParams } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import Box from '@mui/material/Box';
 import HourGrid from '../components/HourGrid';
@@ -17,6 +18,7 @@ import { Interpret, PlaysSummary } from '../model';
 import { usePageFilter } from '../pageFilter';
 
 export default function InterpretPage() {
+  const { t } = useTranslation()
   const { interpretId } = useParams()
   const interpret = useApi<Interpret>(`/interprets/${interpretId}`)
   const filter = usePageFilter()
@@ -27,9 +29,9 @@ export default function InterpretPage() {
   return (
     <Page>
       <PageHeader
-        kind="Interpret"
+        kind={t('interpret.kind')}
         title={interpret.data?.name ?? ' '}
-        meta={all && `${all.tracks} ${all.tracks === 1 ? 'track' : 'tracks'} played on ${all.stations} ${all.stations === 1 ? 'station' : 'stations'}`}
+        meta={all && t('interpret.meta', { tracks: t('count.tracks', { count: all.tracks }), stations: t('count.stations', { count: all.stations }) })}
         actions={interpret.data && <MusicServiceLinks interpret={interpret.data.name} />}
       />
       <PageFilterBar filter={filter} firstYear={all?.first_played ? dayjs(all.first_played).year() : undefined} />
@@ -39,7 +41,7 @@ export default function InterpretPage() {
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2, alignItems: 'stretch' }}>
         <StationBars resource={`/interprets/${interpretId}/plays-by-station`} params={filter.params} text={filter.text} />
         <HourGrid resource={`/interprets/${interpretId}/plays-by-hour`} params={filter.params}
-          subtitle={`Plays per weekday and hour ${filter.text}, Prague time`} />
+          subtitle={t('hours.subtitle', { period: filter.text })} />
       </Box>
       <TopTracksOfInterpret interpretId={interpretId!} tracks={summary.data?.tracks} params={filter.params} text={filter.text} />
       <PlaysTable resource={`/interprets/${interpretId}/played`} showTrack params={filter.params} text={filter.text} />

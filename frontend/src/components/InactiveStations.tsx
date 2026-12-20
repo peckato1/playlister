@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
@@ -10,6 +11,7 @@ import { Paginated, PlaysSummary, Station } from '../model';
 
 /** The stations no longer fetched, with their history; hidden until shown, so their summaries load only then */
 export default function InactiveStations() {
+  const { t } = useTranslation()
   const [shown, setShown] = useState(false)
   const stations = useApi<Paginated<Station>>('/stations', { limit: 500 })
   const inactive = (stations.data?.data ?? []).filter(s => !s.active)
@@ -18,9 +20,9 @@ export default function InactiveStations() {
   return (
     <Box component="section" sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        <Typography variant="overline" component="h2" color="text.secondary">No longer broadcasting</Typography>
+        <Typography variant="overline" component="h2" color="text.secondary">{t('inactive.title')}</Typography>
         <Button size="small" onClick={() => setShown(!shown)} aria-expanded={shown}>
-          {shown ? 'Hide' : `Show ${inactive.length}`}
+          {shown ? t('inactive.hide') : t('inactive.show', { count: inactive.length })}
         </Button>
       </Box>
       {shown && (
@@ -33,6 +35,7 @@ export default function InactiveStations() {
 }
 
 function InactiveStationCard({ station }: { station: Station }) {
+  const { t } = useTranslation()
   const summary = useApi<PlaysSummary>('/stats/summary', { station: station.id })
   const data = summary.data
 
@@ -43,16 +46,12 @@ function InactiveStationCard({ station }: { station: Station }) {
       </Typography>
       <Typography variant="body2" color="text.secondary">
         {!data ? '…'
-          : data.plays === 0 ? 'No plays in the database.'
+          : data.plays === 0 ? t('inactive.noPlays')
           : <>
-            {count(data.plays, 'play')} of {count(data.tracks, 'track')},<br />
-            from {formatDay(data.first_played)} to {formatDay(data.last_played)}
+            {t('inactive.history', { plays: t('count.plays', { count: data.plays }), tracks: t('count.tracks', { count: data.tracks }) })}<br />
+            {t('inactive.range', { from: formatDay(data.first_played), to: formatDay(data.last_played) })}
           </>}
       </Typography>
     </Paper>
   )
-}
-
-function count(n: number, noun: string) {
-  return `${n.toLocaleString()} ${noun}${n === 1 ? '' : 's'}`
 }

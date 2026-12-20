@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Table from '@mui/material/Table';
@@ -16,18 +17,21 @@ import Loading from './Loading';
 import TrackName from './TrackName';
 import Section from './layout/Section';
 import { useApi } from '../hooks/useApi';
+import i18n from '../i18n';
+import { formatNumber } from '../i18n/format';
 import { InterpretPlays, Paginated, TrackPlays, TrendingTrack } from '../model';
-import { Period, PERIODS, sinceOf } from '../period';
+import { Period, PERIODS, periodLabel, periodText, sinceOf } from '../period';
 import { StationChoice, onStations, stationParams } from '../stations';
 
 const LIMIT = 50
 const SHORT = 10  // rows shown until the table is expanded
 
 export function PeriodToggle({ value, onChange }: { value: Period, onChange: (period: Period) => void }) {
+  const { t } = useTranslation()
   return (
-    <ToggleButtonGroup value={value} exclusive aria-label="Period" onChange={(_, v) => v && onChange(v)}
+    <ToggleButtonGroup value={value} exclusive aria-label={t('filter.period')} onChange={(_, v) => v && onChange(v)}
       sx={{ bgcolor: 'background.paper' }}>
-      {Object.entries(PERIODS).map(([key, { label }]) => <ToggleButton key={key} value={key}>{label}</ToggleButton>)}
+      {(Object.keys(PERIODS) as Period[]).map(key => <ToggleButton key={key} value={key}>{periodLabel(key)}</ToggleButton>)}
     </ToggleButtonGroup>
   )
 }
@@ -42,7 +46,7 @@ interface Row {
 interface TopTableProps {
   id?: string;
   title: string;
-  column?: string;  // heading of the names, by default the title without its plural
+  column: string;  // heading of the names
   subtitle?: React.ReactNode;
   extraColumn?: string;  // heading of the last column, if the rows have it
   empty?: string;
@@ -50,7 +54,8 @@ interface TopTableProps {
   isLoading: boolean;
 }
 
-function TopTable({ id, title, column, subtitle, extraColumn, empty = 'Nothing played in this period.', rows, isLoading }: TopTableProps) {
+function TopTable({ id, title, column, subtitle, extraColumn, empty = i18n.t('charts.empty'), rows, isLoading }: TopTableProps) {
+  const { t } = useTranslation()
   const [expanded, setExpanded] = useState(false)
   const shown = expanded ? rows : rows?.slice(0, SHORT)
 
@@ -65,8 +70,8 @@ function TopTable({ id, title, column, subtitle, extraColumn, empty = 'Nothing p
               <TableHead>
                 <TableRow>
                   <TableCell align="right" sx={{ width: '3em' }}>#</TableCell>
-                  <TableCell>{column ?? title.replace(/s$/, '')}</TableCell>
-                  <TableCell align="right" sx={{ width: '5em' }}>Plays</TableCell>
+                  <TableCell>{column}</TableCell>
+                  <TableCell align="right" sx={{ width: '5em' }}>{t('charts.plays')}</TableCell>
                   {extraColumn && <TableCell align="right" sx={{ width: '5em' }}>{extraColumn}</TableCell>}
                 </TableRow>
               </TableHead>
@@ -75,7 +80,7 @@ function TopTable({ id, title, column, subtitle, extraColumn, empty = 'Nothing p
                   <TableRow key={row.key}>
                     <TableCell align="right" sx={{ color: 'text.secondary' }}>{i + 1}</TableCell>
                     <TableCell>{row.name}</TableCell>
-                    <TableCell align="right">{row.plays.toLocaleString()}</TableCell>
+                    <TableCell align="right">{formatNumber(row.plays)}</TableCell>
                     {extraColumn && <TableCell align="right" sx={{ color: 'text.secondary' }}>{row.extra}</TableCell>}
                   </TableRow>
                 ))}
@@ -84,7 +89,7 @@ function TopTable({ id, title, column, subtitle, extraColumn, empty = 'Nothing p
           </TableContainer>
           {rows && rows.length > SHORT && (
             <Button size="small" onClick={() => setExpanded(!expanded)} sx={{ alignSelf: 'flex-start' }}>
-              {expanded ? `Show top ${SHORT}` : `Show top ${rows.length}`}
+              {t('charts.showTop', { count: expanded ? SHORT : rows.length })}
             </Button>
           )}
         </>
@@ -95,6 +100,7 @@ function TopTable({ id, title, column, subtitle, extraColumn, empty = 'Nothing p
 
 /** The most played tracks and interprets in the period, of all stations, a category or one */
 export default function TopLists({ period, station = '' }: { period: Period, station?: StationChoice }) {
+  const { t } = useTranslation()
   const params = useMemo(() => ({ limit: LIMIT, since: sinceOf(period), ...stationParams(station) }), [period, station])
 
   const tracks = useApi<TrackPlays[]>('/stats/top-tracks', params, { keepPrevious: true })
@@ -114,12 +120,14 @@ export default function TopLists({ period, station = '' }: { period: Period, sta
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2, alignItems: 'start' }}>
       <TopTable
-        title="Tracks"
+        title={t('charts.tracks')}
+        column={t('charts.track')}
         isLoading={tracks.isLoading}
         rows={tracks.data?.map(e => ({ key: e.track.id, plays: e.plays, name: <TrackName track={e.track} interpret={e.track.interpret} /> }))}
       />
       <TopTable
-        title="Interprets"
+        title={t('charts.interprets')}
+        column={t('charts.interpret')}
         isLoading={interprets.isLoading}
         rows={interprets.data?.map(e => ({
           key: e.interpret.id, plays: e.plays,
@@ -129,26 +137,28 @@ export default function TopLists({ period, station = '' }: { period: Period, sta
       {params.since !== undefined && (
         <TopTable
           id="new-tracks"
-          title="New tracks"
-          column="Track"
-          subtitle={newTotal !== undefined && [`${newTotal.toLocaleString()} first played`, onStations(station), PERIODS[period].text].filter(Boolean).join(' ')
-            + ', the most played first'}
-          empty="No new tracks in this period."
+          title={t('charts.newTracks')}
+          column={t('charts.track')}
+          subtitle={newTotal !== undefined && t('charts.newSubtitle', {
+            tracks: t('count.tracks', { count: newTotal }),
+            where: [onStations(station), periodText(period)].filter(Boolean).join(' '),
+          })}
+          empty={t('charts.noNew')}
           isLoading={newTracks.isLoading}
           rows={newTracks.data?.data.map(e => ({ key: e.track.id, plays: e.plays, name: <TrackName track={e.track} interpret={e.track.interpret} /> }))}
         />
       )}
       {params.since !== undefined && (
         <TopTable
-          title="Trending"
-          column="Track"
-          subtitle={`The biggest rise against the ${PERIODS[period].label.toLowerCase()} before`}
-          extraColumn="Rise"
-          empty="Nothing played more than in the period before."
+          title={t('charts.trending')}
+          column={t('charts.track')}
+          subtitle={t(`charts.trendingSubtitle.${period}`)}
+          extraColumn={t('charts.rise')}
+          empty={t('charts.noTrending')}
           isLoading={trending.isLoading}
           rows={trending.data?.map(e => ({
             key: e.track.id, plays: e.plays, name: <TrackName track={e.track} interpret={e.track.interpret} />,
-            extra: e.previous_plays === 0 ? 'new' : `+${(e.plays - e.previous_plays).toLocaleString()}`,
+            extra: e.previous_plays === 0 ? t('charts.new') : `+${formatNumber(e.plays - e.previous_plays)}`,
           }))}
         />
       )}

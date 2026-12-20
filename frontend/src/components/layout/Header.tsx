@@ -1,15 +1,35 @@
 import { Link as RouterLink, useLocation } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import AppBar from '@mui/material/AppBar';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Container from '@mui/material/Container';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import Search from './Search';
+import { LANGUAGES, currentLanguage, setLanguage } from '../../i18n';
 
 const NAV = [
-  { label: 'Now playing', to: '/', match: (path: string) => path === '/' || path.startsWith('/stations') },
-  { label: 'Charts', to: '/charts', match: (path: string) => path.startsWith('/charts') },
-]
+  { label: 'nav.nowPlaying', to: '/', match: (path: string) => path === '/' || path.startsWith('/stations') },
+  { label: 'nav.charts', to: '/charts', match: (path: string) => path.startsWith('/charts') },
+] as const
+
+/** A small switch of the language, e.g. CS | EN; the full names are for screen readers and on hover */
+function LanguageSwitch() {
+  const { t } = useTranslation()
+  return (
+    <ToggleButtonGroup value={currentLanguage()} exclusive size="small" aria-label={t('language.label')}
+      onChange={(_, value) => value && setLanguage(value)}
+      sx={{ '& .MuiToggleButton-root': { px: 1, py: 0.25, minHeight: 32, fontSize: 12, fontWeight: 600 } }}>
+      {LANGUAGES.map(language => (
+        <ToggleButton key={language} value={language} lang={language} aria-label={t(`language.${language}`)} title={t(`language.${language}`)}>
+          {language.toUpperCase()}
+        </ToggleButton>
+      ))}
+    </ToggleButtonGroup>
+  )
+}
 
 function Logo() {
   return (
@@ -22,6 +42,7 @@ function Logo() {
 }
 
 export default function Header() {
+  const { t } = useTranslation()
   const { pathname } = useLocation()
 
   return (
@@ -31,7 +52,7 @@ export default function Header() {
           <Logo />
           <Typography sx={{ fontWeight: 700, fontSize: 17, color: 'text.primary' }}>Playlister</Typography>
         </Box>
-        <Box component="nav" aria-label="Main" sx={{ display: 'flex', gap: 0.5 }}>
+        <Box component="nav" aria-label={t('nav.label')} sx={{ display: 'flex', gap: 0.5 }}>
           {NAV.map(item => {
             const active = item.match(pathname)
             return (
@@ -47,13 +68,14 @@ export default function Header() {
                   boxShadow: active ? 'inset 0 -2px 0 var(--mui-palette-primary-main)' : undefined,
                 }}
               >
-                {item.label}
+                {t(item.label)}
               </Button>
             )
           })}
         </Box>
-        <Box sx={{ flex: '1 1 280px', display: 'flex', justifyContent: 'flex-end', minWidth: 0 }}>
+        <Box sx={{ flex: '1 1 280px', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
           <Search />
+          <LanguageSwitch />
         </Box>
       </Container>
     </AppBar>

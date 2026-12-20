@@ -1,13 +1,25 @@
 import { useSearchParams } from 'react-router';
 import dayjs from 'dayjs';
+import i18n from './i18n';
 
+/** The rolling periods, their texts are in the translations */
 export const PERIODS = {
-  week: { label: '7 days', text: 'in the last 7 days', days: 7 },
-  month: { label: '30 days', text: 'in the last 30 days', days: 30 },
-  year: { label: 'Year', text: 'in the last year', days: 365 },
-  all: { label: 'All time', text: 'of all time', days: undefined },
+  week: { days: 7 },
+  month: { days: 30 },
+  year: { days: 365 },
+  all: { days: undefined },
 }
 export type Period = keyof typeof PERIODS
+
+/** E.g. '7 days', for a choice */
+export function periodLabel(period: Period) {
+  return i18n.t(`periods.${period}.label`)
+}
+
+/** E.g. 'in the last 7 days', following other words */
+export function periodText(period: Period) {
+  return i18n.t(`periods.${period}.text`)
+}
 
 /** The period of the charts, kept in the URL */
 export function usePeriod(): [Period, (period: Period) => void] {

@@ -1,4 +1,5 @@
 import { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import Box from '@mui/material/Box';
 import Breadcrumbs from '@mui/material/Breadcrumbs';
 import Stack from '@mui/material/Stack';
@@ -15,10 +16,11 @@ interface Props {
 
 /** The header of every page */
 export default function PageHeader({ kind, title, meta, actions, breadcrumbs }: Props) {
+  const { t } = useTranslation()
   return (
     <Stack spacing={2}>
       {breadcrumbs && (
-        <Breadcrumbs aria-label="Breadcrumb" sx={{ fontSize: 14, color: 'text.secondary' }}>
+        <Breadcrumbs aria-label={t('nav.breadcrumb')} sx={{ fontSize: 14, color: 'text.secondary' }}>
           {breadcrumbs.map(b => b.to
             ? <Link key={b.label} to={b.to}>{b.label}</Link>
             : <span key={b.label}>{b.label}</span>)}

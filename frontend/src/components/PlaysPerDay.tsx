@@ -1,4 +1,5 @@
 import { useLayoutEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import Box from '@mui/material/Box';
 import MuiLink from '@mui/material/Link';
@@ -14,6 +15,7 @@ import { useTheme } from '@mui/material/styles';
 import HeatLegend from './HeatLegend';
 import { NO_PLAYS, heatColor } from './heatScale';
 import { useWidth } from '../hooks/useWidth';
+import { capitalize, formatDate, formatNumber } from '../i18n/format';
 import { DAY_FORMAT } from '../time';
 
 export interface DayPlays {
@@ -27,7 +29,8 @@ const LABELS_LEFT = 30
 const LABELS_TOP = 18
 const MIN_CELL = 9
 const MAX_CELL = 16
-const WEEKDAYS = ['Mon', '', 'Wed', '', 'Fri', '', '']
+// the labeled rows: Monday, Wednesday and Friday
+const LABELED = [0, 2, 4]
 
 export type Range = { first: dayjs.Dayjs, last: dayjs.Dayjs }  // inclusive days
 
@@ -42,7 +45,7 @@ function layoutDays(range: Range, firstMonday: dayjs.Dayjs, step: number) {
     days.push({ day, key, x: LABELS_LEFT + week * step, y: LABELS_TOP + weekday * step })
     if (day.date() === 1 || day.isSame(range.first)) {
       // above the first full week of the month
-      months.push({ key, x: LABELS_LEFT + (weekday === 0 ? week : week + 1) * step, label: day.format('MMM') })
+      months.push({ key, x: LABELS_LEFT + (weekday === 0 ? week : week + 1) * step, label: formatDate(day, 'monthShort') })
     }
   }
   return { days, months }
@@ -56,6 +59,7 @@ interface HeatmapProps {
 }
 
 export function Heatmap({ data, range, inPeriod, onSelect }: HeatmapProps) {
+  const { t } = useTranslation()
   const theme = useTheme()
   const [ref, width] = useWidth()
   const [hovered, setHovered] = useState<{ day: dayjs.Dayjs, plays: number, x: number, y: number } | null>(null)
@@ -101,13 +105,15 @@ export function Heatmap({ data, range, inPeriod, onSelect }: HeatmapProps) {
       <Box ref={ref} sx={{ width: '100%', overflowX: 'auto' }}>
         {width > 0 && (
           <svg width={svgWidth} height={svgHeight} role="img" onMouseLeave={() => setHovered(null)}
-            aria-label={`Plays per day from ${range.first.format('D MMM YYYY')} to ${range.last.format('D MMM YYYY')}, the table view lists them`}>
+            aria-label={t('heat.daysLabel', { from: formatDate(range.first, 'day'), to: formatDate(range.last, 'day') })}>
             {/* a partial first month gives way to the next one */}
             {months.filter((m, i) => i + 1 >= months.length || months[i + 1].x - m.x >= 3 * step).map(m => (
               <text key={m.key} x={m.x} y={LABELS_TOP - 6} style={textStyle}>{m.label}</text>
             ))}
-            {WEEKDAYS.map((label, i) => label && (
-              <text key={label} x={0} y={LABELS_TOP + i * step + cell / 2} dominantBaseline="middle" style={textStyle}>{label}</text>
+            {LABELED.map(i => (
+              <text key={i} x={0} y={LABELS_TOP + i * step + cell / 2} dominantBaseline="middle" style={textStyle}>
+                {capitalize(formatDate(firstMonday.add(i, 'day'), 'weekdayShort'))}
+              </text>
             ))}
             {cells}
           </svg>
@@ -118,26 +124,27 @@ export function Heatmap({ data, range, inPeriod, onSelect }: HeatmapProps) {
           position: 'absolute', left: hovered.x - (ref.current?.scrollLeft ?? 0), top: hovered.y - 8, transform: 'translate(-50%, -100%)',
           px: 1.5, py: 0.75, pointerEvents: 'none', whiteSpace: 'nowrap',
         }}>
-          <Typography variant="caption" color="text.secondary" component="div">{hovered.day.format('ddd D MMM YYYY')}</Typography>
+          <Typography variant="caption" color="text.secondary" component="div">{formatDate(hovered.day, 'weekdayDay')}</Typography>
           <Typography variant="body2" sx={{ fontWeight: 600 }}>
-            {hovered.plays === 0 ? 'Not played' : `${hovered.plays} ${hovered.plays === 1 ? 'play' : 'plays'}`}
+            {hovered.plays === 0 ? t('heat.notPlayed') : t('count.plays', { count: hovered.plays })}
           </Typography>
-          {onSelect && hovered.plays > 0 && <Typography variant="caption" color="text.secondary">Click for the plays</Typography>}
+          {onSelect && hovered.plays > 0 && <Typography variant="caption" color="text.secondary">{t('heat.click')}</Typography>}
         </Paper>
       )}
-      <HeatLegend note={max > 0 ? `busiest day ${max} ${max === 1 ? 'play' : 'plays'}` : undefined} />
+      <HeatLegend note={max > 0 ? t('heat.busiestDay', { plays: t('count.plays', { count: max }) }) : undefined} />
     </Box>
   )
 }
 
 export function DayTable({ data, onSelect }: { data: DayPlays[], onSelect?: (day: string) => void }) {
+  const { t } = useTranslation()
   return (
     <TableContainer sx={{ maxHeight: 360 }}>
       <Table size="small" stickyHeader>
         <TableHead>
           <TableRow>
-            <TableCell>Day</TableCell>
-            <TableCell align="right">Plays</TableCell>
+            <TableCell>{t('heat.day')}</TableCell>
+            <TableCell align="right">{t('heat.plays')}</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
@@ -145,10 +152,10 @@ export function DayTable({ data, onSelect }: { data: DayPlays[], onSelect?: (day
             <TableRow key={d.day}>
               <TableCell>
                 {onSelect
-                  ? <MuiLink component="button" color="inherit" onClick={() => onSelect(d.day)}>{dayjs(d.day).format('ddd D MMM YYYY')}</MuiLink>
-                  : dayjs(d.day).format('ddd D MMM YYYY')}
+                  ? <MuiLink component="button" color="inherit" onClick={() => onSelect(d.day)}>{formatDate(d.day, 'weekdayDay')}</MuiLink>
+                  : formatDate(d.day, 'weekdayDay')}
               </TableCell>
-              <TableCell align="right">{d.plays}</TableCell>
+              <TableCell align="right">{formatNumber(d.plays)}</TableCell>
             </TableRow>
           ))}
         </TableBody>

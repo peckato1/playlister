@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useParams, useSearchParams } from 'react-router';
 import dayjs from 'dayjs';
 import Box from '@mui/material/Box';
@@ -14,12 +15,13 @@ import OnAirBadge from '../components/OnAirBadge';
 import StationProfile from '../components/StationProfile';
 import TimeJump from '../components/TimeJump';
 import TopLists, { PeriodToggle } from '../components/TopLists';
-import { PERIODS, sinceOf, usePeriod } from '../period';
+import { periodText, sinceOf, usePeriod } from '../period';
 import TrackName from '../components/TrackName';
 import Page from '../components/layout/Page';
 import PageHeader from '../components/layout/PageHeader';
 import Section from '../components/layout/Section';
 import { useApi } from '../hooks/useApi';
+import { formatDate } from '../i18n/format';
 import { Paginated, Station, StationNow, TrackPlayed } from '../model';
 import { DAY_FORMAT, formatTime, parseTime } from '../time';
 
@@ -28,7 +30,7 @@ const GAP_WARNING = 10  // minutes since the track started, after which somethin
 function NowLine({ now }: { now: StationNow }) {
   return (
     <Box component="span" sx={{ display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
-      <OnAirBadge status={now.status} since={now.since ? dayjs(now.since).format('HH:mm') : undefined} />
+      <OnAirBadge status={now.status} since={now.since ? formatDate(now.since, 'time') : undefined} />
       {now.status === 'music' && now.track_name && (
         <span>
           <TrackName
@@ -52,6 +54,7 @@ interface Row {
 }
 
 function PlaylistRow({ row, at }: { row: Row, at: string }) {
+  const { t } = useTranslation()
   return (
     <Box id={`play-${row.key}`} sx={{
       display: 'flex', alignItems: 'center', gap: 1.5, px: 1, py: 1.25,
@@ -64,12 +67,12 @@ function PlaylistRow({ row, at }: { row: Row, at: string }) {
       </Box>
       {row.onAir && (
         <Typography variant="caption" sx={{ fontWeight: 600, color: 'onAir.dark', whiteSpace: 'nowrap' }}>
-          {row.pending ? 'On air, not saved yet' : 'On air'}
+          {row.pending ? t('station.pending') : t('station.onAir')}
         </Typography>
       )}
       {row.hit && (
         <Typography variant="caption" sx={{ fontWeight: 600, color: 'primary.main', whiteSpace: 'nowrap' }}>
-          Playing at {at}
+          {t('station.playingAt', { time: at })}
         </Typography>
       )}
     </Box>
@@ -77,6 +80,7 @@ function PlaylistRow({ row, at }: { row: Row, at: string }) {
 }
 
 function Playlist({ stationId, now }: { stationId: string, now?: StationNow }) {
+  const { t } = useTranslation()
   const [searchParams, setSearchParams] = useSearchParams()
   const today = dayjs().format(DAY_FORMAT)
   const day = searchParams.get('day') ?? today
@@ -101,7 +105,7 @@ function Playlist({ stationId, now }: { stationId: string, now?: StationNow }) {
   const plays = played.data?.data ?? []
   const rows: Row[] = plays.map(p => ({
     key: `${p.start}-${p.track.id}`,
-    time: dayjs(p.start).format('HH:mm'),
+    time: formatDate(p.start, 'time'),
     track: p.track,
     interpret: p.track.interpret,
   }))
@@ -115,7 +119,7 @@ function Playlist({ stationId, now }: { stationId: string, now?: StationNow }) {
     } else if (!latest || !nowData.since || dayjs(nowData.since).isAfter(latest.start)) {
       rows.unshift({
         key: 'now',
-        time: nowData.since ? dayjs(nowData.since).format('HH:mm') : '',
+        time: nowData.since ? formatDate(nowData.since, 'time') : '',
         track: { id: nowData.track?.id, name: nowData.track_name },
         interpret: { id: nowData.interpret?.id, name: nowData.interpret_name ?? '' },
         onAir: true,
@@ -135,17 +139,19 @@ function Playlist({ stationId, now }: { stationId: string, now?: StationNow }) {
     if (hitKey) document.getElementById(`play-${hitKey}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }, [hitKey])
 
-  let message = 'Type a time like 16:30 or 1630 and press Enter.'
+  let message = t('station.hint')
   if (atTime !== null && !played.isLoading) {
     const label = formatTime(at!)
     if (atTime.isAfter(dayjs())) {
-      message = `${label} has not come yet.`
+      message = t('station.notYet', { time: label })
     } else if (hit) {
       const minutes = atTime.diff(dayjs(hit.start), 'minute')
-      message = `At ${label}: ${hit.track.name} · ${hit.track.interpret.name}, started ${dayjs(hit.start).format('HH:mm')}.`
-      if (minutes > GAP_WARNING) message += ` That was ${minutes} minutes before, something without a playlist may have been on air.`
+      message = t('station.at', {
+        time: label, track: hit.track.name, interpret: hit.track.interpret.name, start: formatDate(hit.start, 'time'),
+      })
+      if (minutes > GAP_WARNING) message += t('station.gap', { minutes: t('count.minutes', { count: minutes }) })
     } else {
-      message = `Nothing was recorded on this day before ${label}.`
+      message = t('station.nothingBefore', { time: label })
     }
   }
 
@@ -168,12 +174,12 @@ function Playlist({ stationId, now }: { stationId: string, now?: StationNow }) {
       </Paper>
 
       <Section
-        title={isToday ? 'Today’s playlist' : `Playlist of ${dayjs(day).format('ddd D MMM YYYY')}`}
-        subtitle={played.data && `${played.data.pagination.total} tracks`}
+        title={isToday ? t('station.today') : t('station.playlistOf', { day: formatDate(day, 'weekdayDay') })}
+        subtitle={played.data && t('count.tracks', { count: played.data.pagination.total })}
       >
         {played.isLoading && <Loading />}
         {played.data && rows.length === 0 && (
-          <Typography color="text.secondary">No tracks were recorded on this day.</Typography>
+          <Typography color="text.secondary">{t('station.noTracks')}</Typography>
         )}
         <Box>
           {groups.map(group => (
@@ -193,13 +199,14 @@ function Playlist({ stationId, now }: { stationId: string, now?: StationNow }) {
 }
 
 const VIEWS = [
-  { view: 'playlist', label: 'Playlist', path: '' },
-  { view: 'top', label: 'Most played', path: '/top' },
+  { view: 'playlist', label: 'station.playlist', path: '' },
+  { view: 'top', label: 'station.mostPlayed', path: '/top' },
 ] as const
 
 function ViewSwitch({ stationId, view }: { stationId: string, view: 'playlist' | 'top' }) {
+  const { t } = useTranslation()
   return (
-    <Box component="nav" aria-label="Station views" sx={{ display: 'flex', gap: 0.5, bgcolor: '#EBEBE6', p: 0.5, borderRadius: 2.5 }}>
+    <Box component="nav" aria-label={t('station.views')} sx={{ display: 'flex', gap: 0.5, bgcolor: '#EBEBE6', p: 0.5, borderRadius: 2.5 }}>
       {VIEWS.map(v => (
         <Button
           key={v.view}
@@ -213,7 +220,7 @@ function ViewSwitch({ stationId, view }: { stationId: string, view: 'playlist' |
               : { color: 'text.secondary', fontWeight: 500 }),
           }}
         >
-          {v.label}
+          {t(v.label)}
         </Button>
       ))}
     </Box>
@@ -221,26 +228,28 @@ function ViewSwitch({ stationId, view }: { stationId: string, view: 'playlist' |
 }
 
 function MostPlayed({ stationId }: { stationId: string }) {
+  const { t } = useTranslation()
   const [period, setPeriod] = usePeriod()
   return (
     <>
       <Paper sx={{ p: 2, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '16px 24px' }}>
         <PeriodToggle value={period} onChange={setPeriod} />
-        <Typography variant="body2" color="text.secondary">Most played {PERIODS[period].text}</Typography>
+        <Typography variant="body2" color="text.secondary">{t('station.mostPlayedIn', { period: periodText(period) })}</Typography>
       </Paper>
       <StationProfile station={Number(stationId)} period={period} />
       <TopLists period={period} station={Number(stationId)} />
       <HourGrid
         resource={`/stations/${stationId}/plays-by-hour`}
         params={{ since: sinceOf(period) }}
-        title="When it plays music"
-        subtitle={`Plays per weekday and hour ${PERIODS[period].text}, Prague time`}
+        title={t('station.whenMusic')}
+        subtitle={t('hours.subtitle', { period: periodText(period) })}
       />
     </>
   )
 }
 
 export default function StationPage({ view }: { view: 'playlist' | 'top' }) {
+  const { t } = useTranslation()
   const { stationId } = useParams()
   const station = useApi<Station>(`/stations/${stationId}`)
   const now = useApi<StationNow>(`/stations/${stationId}/now`, {}, { refetchInterval: 15_000, enabled: station.data?.active })
@@ -248,8 +257,8 @@ export default function StationPage({ view }: { view: 'playlist' | 'top' }) {
   return (
     <Page>
       <PageHeader
-        breadcrumbs={[{ label: 'Now playing', to: '/' }, { label: station.data?.name ?? '' }]}
-        kind="Station"
+        breadcrumbs={[{ label: t('nav.nowPlaying'), to: '/' }, { label: station.data?.name ?? '' }]}
+        kind={t('station.kind')}
         title={station.data?.name ?? ' '}
         meta={now.data && <NowLine now={now.data} />}
         actions={<>

@@ -1,15 +1,16 @@
-import dayjs from 'dayjs';
+import i18n from '../i18n';
+import { formatDate } from '../i18n/format';
 import Link from './Link';
 import { PlaysSummary } from '../model';
 
 export function formatDay(time: string | null | undefined) {
-  return time ? dayjs(time).format('D MMM YYYY') : '–'
+  return time ? formatDate(time, 'day') : '–'
 }
 
 /** 'on' the station of the first play, linked */
 function onStation(summary: PlaysSummary) {
   const station = summary.first_station
-  return station && <>on <Link to={`/stations/${station.id}`}>{station.name}</Link></>
+  return station && <>{i18n.t('summary.on')} <Link to={`/stations/${station.id}`}>{station.name}</Link></>
 }
 
 /**
@@ -17,17 +18,24 @@ function onStation(summary: PlaysSummary) {
  * tile when it differs from the first play of the summary, e.g. of a period.
  */
 export function summaryTiles(summary: PlaysSummary | undefined, second: 'stations' | 'tracks', debut?: PlaysSummary) {
+  const t = i18n.t
   const showDebut = summary && debut?.first_played && debut.first_played !== summary.first_played
   return [
-    { label: 'Plays', value: summary?.plays },
-    second === 'stations' ? { label: 'Stations', value: summary?.stations } : { label: 'Tracks', value: summary?.tracks },
-    ...(showDebut ? [{ label: 'Debut', value: formatDay(debut.first_played), small: true, caption: onStation(debut) }] : []),
-    { label: 'First played', value: summary && formatDay(summary.first_played), small: true, caption: summary && onStation(summary) },
+    { key: 'plays', label: t('summary.plays'), value: summary?.plays },
+    second === 'stations'
+      ? { key: 'stations', label: t('summary.stations'), value: summary?.stations }
+      : { key: 'tracks', label: t('summary.tracks'), value: summary?.tracks },
+    ...(showDebut ? [{ key: 'debut', label: t('summary.debut'), value: formatDay(debut.first_played), small: true, caption: onStation(debut) }] : []),
     {
-      label: 'Last played',
+      key: 'first', label: t('summary.firstPlayed'), value: summary && formatDay(summary.first_played), small: true,
+      caption: summary && onStation(summary),
+    },
+    {
+      key: 'last',
+      label: t('summary.lastPlayed'),
       value: summary && formatDay(summary.last_played),
       small: true,
-      caption: summary?.last_played && `at ${dayjs(summary.last_played).format('HH:mm')}`,
+      caption: summary?.last_played && t('summary.at', { time: formatDate(summary.last_played, 'time') }),
     },
   ]
 }

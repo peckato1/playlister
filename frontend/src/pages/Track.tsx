@@ -1,4 +1,5 @@
 import { useParams } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import Box from '@mui/material/Box';
 import HourGrid from '../components/HourGrid';
@@ -17,6 +18,7 @@ import { PlaysSummary, Track } from '../model';
 import { usePageFilter } from '../pageFilter';
 
 export default function TrackPage() {
+  const { t } = useTranslation()
   const { trackId } = useParams()
   const track = useApi<Track>(`/tracks/${trackId}`)
   const filter = usePageFilter()
@@ -28,9 +30,9 @@ export default function TrackPage() {
     <Page>
       <PageHeader
         breadcrumbs={interpret && [{ label: interpret.name, to: `/interprets/${interpret.id}` }, { label: track.data!.name }]}
-        kind="Track"
+        kind={t('track.kind')}
         title={track.data?.name ?? ' '}
-        meta={interpret && <>by <Link to={`/interprets/${interpret.id}`} sx={{ fontWeight: 600, color: 'text.primary' }}>{interpret.name}</Link></>}
+        meta={interpret && <>{t('track.by')} <Link to={`/interprets/${interpret.id}`} sx={{ fontWeight: 600, color: 'text.primary' }}>{interpret.name}</Link></>}
         actions={track.data && <MusicServiceLinks interpret={track.data.interpret.name} track={track.data.name} />}
       />
       <PageFilterBar filter={filter} firstYear={debut.data?.first_played ? dayjs(debut.data.first_played).year() : undefined} />
@@ -40,7 +42,7 @@ export default function TrackPage() {
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2, alignItems: 'stretch' }}>
         <StationBars resource={`/tracks/${trackId}/plays-by-station`} params={filter.params} text={filter.text} />
         <HourGrid resource={`/tracks/${trackId}/plays-by-hour`} params={filter.params}
-          subtitle={`Plays per weekday and hour ${filter.text}, Prague time`} />
+          subtitle={t('hours.subtitle', { period: filter.text })} />
       </Box>
       <PlaysTable resource={`/tracks/${trackId}/played`} params={filter.params} text={filter.text} />
     </Page>
