@@ -11,13 +11,16 @@ interface Props {
   size?: 'small' | 'medium';
 }
 
-/** All stations, all of a category, or one station, which are grouped by their categories */
+/** All stations, all of a category, or one station, which are grouped by their categories; the inactive ones apart */
 export default function StationSelect({ value, onChange, size = 'medium' }: Props) {
   const stations = useApi<Paginated<Station>>('/stations', { limit: 500 })
   const all = stations.data?.data ?? []
+  // the stations no longer fetched are in a group of their own, they have only a history
+  const active = all.filter(s => s.active)
   const groups = [
-    ...CATEGORIES.map(c => ({ key: c.category, title: c.title, stations: all.filter(s => s.category === c.category) })),
-    { key: 'other', title: 'Other', stations: all.filter(s => !CATEGORIES.some(c => c.category === s.category)) },
+    ...CATEGORIES.map(c => ({ key: c.category, title: c.title, stations: active.filter(s => s.category === c.category) })),
+    { key: 'other', title: 'Other', stations: active.filter(s => !CATEGORIES.some(c => c.category === s.category)) },
+    { key: 'inactive', title: 'No longer broadcasting', stations: all.filter(s => !s.active) },
   ].filter(g => g.stations.length > 0)
 
   return (
