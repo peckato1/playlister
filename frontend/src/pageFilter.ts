@@ -14,8 +14,6 @@ export const ROLLING: { choice: Period, label: string }[] = [
   { choice: 'year', label: 'Last 365 days' },
 ]
 
-const SHORT_RANGE = 180  // days; a range up to this long is highlighted in the charts of the whole year
-
 /**
  * What a track or interpret page shows, kept in the URL: a rolling period (`period`, like on the charts) or days
  * from and to, both included (`from`, `to`), and a station or a category (`station`). Days are in the browser's time.
@@ -52,8 +50,9 @@ export function usePageFilter() {
     isAll: !since && !until && station === '',
     /** E.g. 'in 2025', 'on Wed 16 Dec 2026', 'of all time' */
     text: describe(choice, from, to, period),
-    /** Whether a day is in a short range, to highlight it */
-    isHighlighted: (day: string) => isShort(since, until) && !dayjs(day).isBefore(since) && (!until || dayjs(day).isBefore(until)),
+    /** Whether some of the days, YYYY-MM-DD, from and to, both included, are in the period, e.g. to fade the others */
+    inPeriod: (first: string, last = first) =>
+      (!since || dayjs(last).add(1, 'day').isAfter(since)) && (!until || dayjs(first).isBefore(until)),
 
     /** The earliest day is of the first play in the database, for the start of the dates */
     setChoice(value: PeriodChoice, earliest?: string) {
@@ -82,10 +81,6 @@ export type PageFilter = ReturnType<typeof usePageFilter>
 
 function valid(day: string | null) {
   return day && /^\d{4}-\d{2}-\d{2}$/.test(day) && dayjs(day).isValid() ? day : null
-}
-
-function isShort(since: dayjs.Dayjs | undefined, until: dayjs.Dayjs | undefined) {
-  return since !== undefined && (until ?? dayjs()).diff(since, 'day') <= SHORT_RANGE
 }
 
 function describe(choice: PeriodChoice, from: string | null, to: string | null, period: Period) {

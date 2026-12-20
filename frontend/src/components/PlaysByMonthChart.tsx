@@ -46,11 +46,11 @@ function formatMonth(month: string) {
 
 interface MonthChartProps {
   data: MonthPlays[];
-  isSelected?: (month: string) => boolean;  // of a month, YYYY-MM, e.g. in the period of the page
+  inPeriod?: (month: string) => boolean;  // of a month, YYYY-MM; the months outside of the period of the page are faded
   onSelect?: (month: string) => void;  // of a month with plays
 }
 
-export function MonthChart({ data, isSelected, onSelect }: MonthChartProps) {
+export function MonthChart({ data, inPeriod, onSelect }: MonthChartProps) {
   const theme = useTheme()
   const [ref, width] = useWidth()
   const [hovered, setHovered] = useState<number | null>(null)
@@ -90,8 +90,9 @@ export function MonthChart({ data, isSelected, onSelect }: MonthChartProps) {
                 {d.plays > 0 && (
                   <path
                     d={barPath(x + (band - barWidth) / 2, y(d.plays), barWidth, y(0) - y(d.plays))}
-                    fill={isSelected?.(d.month) ? theme.palette.primary.dark : theme.palette.primary.main}
-                    opacity={hovered === null || hovered === i || isSelected?.(d.month) ? 1 : 0.5}
+                    fill={theme.palette.primary.main}
+                    // faded outside of the period, and half as visible as the hovered one
+                    opacity={(!inPeriod || inPeriod(d.month) ? 1 : 0.3) * (hovered === null || hovered === i ? 1 : 0.5)}
                   />
                 )}
                 {showLabel && (

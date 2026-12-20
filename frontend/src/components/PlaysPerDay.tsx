@@ -22,6 +22,7 @@ export interface DayPlays {
 }
 
 const GAP = 2
+const FADED = 0.3  // opacity of the days outside of the period
 const LABELS_LEFT = 30
 const LABELS_TOP = 18
 const MIN_CELL = 9
@@ -50,11 +51,11 @@ function layoutDays(range: Range, firstMonday: dayjs.Dayjs, step: number) {
 interface HeatmapProps {
   data: DayPlays[];
   range: Range;
-  isSelected?: (day: string) => boolean;  // of a day, YYYY-MM-DD, e.g. in the period of the page
+  inPeriod?: (day: string) => boolean;  // of a day, YYYY-MM-DD; the days outside of the period of the page are faded
   onSelect?: (day: string) => void;  // of a day with plays
 }
 
-export function Heatmap({ data, range, isSelected, onSelect }: HeatmapProps) {
+export function Heatmap({ data, range, inPeriod, onSelect }: HeatmapProps) {
   const theme = useTheme()
   const [ref, width] = useWidth()
   const [hovered, setHovered] = useState<{ day: dayjs.Dayjs, plays: number, x: number, y: number } | null>(null)
@@ -79,13 +80,12 @@ export function Heatmap({ data, range, isSelected, onSelect }: HeatmapProps) {
   const cells = days.map(({ day, key, x, y }) => {
     const count = plays.get(key) ?? 0
     const future = day.isAfter(today)
-    const selected = !future && isSelected?.(key)
     return (
       <rect
         key={key} x={x} y={y} width={cell} height={cell} rx={2}
         fill={future ? 'transparent' : heatColor(count, max)}
-        stroke={selected ? theme.palette.text.primary : future ? NO_PLAYS : undefined}
-        strokeWidth={selected ? 1.5 : 1}
+        stroke={future ? NO_PLAYS : undefined}
+        opacity={future || !inPeriod || inPeriod(key) ? 1 : FADED}
         style={onSelect && count > 0 ? { cursor: 'pointer' } : undefined}
         onClick={onSelect && count > 0 ? () => onSelect(key) : undefined}
         onMouseEnter={() => !future && setHovered({ day, plays: count, x: x + cell / 2, y })}

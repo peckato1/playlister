@@ -11,6 +11,7 @@ import Section from './layout/Section';
 import { useApi } from '../hooks/useApi';
 import { PageFilter } from '../pageFilter';
 import { onStations, stationParams } from '../stations';
+import { DAY_FORMAT } from '../time';
 
 interface Props {
   resource: string;  // of the plays, without the -by-day or -by-month suffix
@@ -34,7 +35,7 @@ function plural(n: number, word: string) {
 
 /**
  * Plays per day of a year as a calendar heatmap, or per month of all time as bars; either also as a table. Of the
- * stations of the page, and an overview of its period: a short period is highlighted, a click on a day or a month
+ * stations of the page, and an overview of its period: what is outside of it is faded, a click on a day or a month
  * sets the period of the page.
  */
 export default function PlaysOverTime({ resource, filter }: Props) {
@@ -55,14 +56,8 @@ export default function PlaysOverTime({ resource, filter }: Props) {
   const monthData = months.data ?? []
   const total = dayData.reduce((sum, d) => sum + d.plays, 0)
   const rangeText = filter.from || filter.to ? `in ${range.first.year()}` : 'in the last 365 days'
-  // a month is highlighted when the period has some of its days
-  const isMonthHighlighted = (month: string) => {
-    const first = dayjs(`${month}-01`)
-    for (let day = first; day.isBefore(first.add(1, 'month')); day = day.add(1, 'day')) {
-      if (filter.isHighlighted(day.format('YYYY-MM-DD'))) return true
-    }
-    return false
-  }
+  // a month is in the period when some of its days are
+  const monthInPeriod = (month: string) => filter.inPeriod(`${month}-01`, dayjs(`${month}-01`).endOf('month').format(DAY_FORMAT))
 
   let subtitle
   if (scale === 'month') subtitle = 'All months, in Prague time'
@@ -71,12 +66,12 @@ export default function PlaysOverTime({ resource, filter }: Props) {
   let body
   if (current.isLoading) body = <Loading />
   else if (scale === 'day') {
-    body = view === 'chart' ? <Heatmap data={dayData} range={range} isSelected={filter.isHighlighted} onSelect={filter.showDay} />
+    body = view === 'chart' ? <Heatmap data={dayData} range={range} inPeriod={filter.inPeriod} onSelect={filter.showDay} />
       : dayData.length === 0 ? <Typography color="text.secondary">Not played {rangeText}.</Typography>
       : <DayTable data={dayData} onSelect={filter.showDay} />
   } else {
     body = monthData.length === 0 ? <Typography color="text.secondary">Not played {onStations(filter.station)}.</Typography>
-      : view === 'chart' ? <MonthChart data={monthData} isSelected={isMonthHighlighted} onSelect={filter.showMonth} />
+      : view === 'chart' ? <MonthChart data={monthData} inPeriod={monthInPeriod} onSelect={filter.showMonth} />
       : <MonthTable data={monthData} onSelect={filter.showMonth} />
   }
 
