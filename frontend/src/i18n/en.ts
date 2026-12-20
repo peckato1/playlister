@@ -212,8 +212,10 @@ const en = {
     debut: 'Debut',
     firstPlayed: 'First played',
     lastPlayed: 'Last played',
+    firstInPeriod: 'First in the period',
+    lastInPeriod: 'Last in the period',
     on: 'on',  // a station
-    at: 'at {{time}}',
+    at: 'at\u00a0{{time}}',  // not broken before the time
   },
 
   overTime: {

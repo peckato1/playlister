@@ -227,8 +227,10 @@ const cs: Translation = {
     debut: 'Debut',
     firstPlayed: 'Poprvé',
     lastPlayed: 'Naposledy',
+    firstInPeriod: 'Poprvé v období',
+    lastInPeriod: 'Naposledy v období',
     on: 'na',
-    at: 'v {{time}}',
+    at: 'v\u00a0{{time}}',  // not broken before the time
   },
 
   overTime: {

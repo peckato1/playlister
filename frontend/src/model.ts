@@ -68,6 +68,7 @@ export interface PlaysSummary {
   first_played: string | null;
   first_station: Station | null;  // of the first play
   last_played: string | null;
+  last_station: Station | null;  // of the last play
 }
 
 export interface PlaysSpan {

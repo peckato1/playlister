@@ -37,7 +37,7 @@ export default function InterpretPage() {
         actions={interpret.data && <MusicServiceLinks interpret={interpret.data.name} />}
       />
       <PageFilterBar filter={filter} firstYear={all?.first_played ? dayjs(all.first_played).year() : undefined} />
-      <StatTiles tiles={summaryTiles(summary.data, 'tracks', all)} />
+      <StatTiles tiles={summaryTiles(summary.data, 'tracks', all, !!(filter.since || filter.until))} />
       <PlaysOverTime resource={`/interprets/${interpretId}/plays`} filter={filter} />
       {/* of the same height, the stations collapsed to about that of the hour grid */}
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2, alignItems: 'stretch' }}>
