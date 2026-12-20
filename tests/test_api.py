@@ -70,6 +70,7 @@ class TestApi(unittest.TestCase):
             'synced_at': '2025-02-06T12:00:00Z',
             'station': {'id': 2, 'name': 'Dvojka', 'loader_interval': None, 'active': True, 'category': 'national', 'url': None},
             'track': {'id': 1, 'name': 'Proměny', 'interpret': {'id': 1, 'name': 'ČECHOMOR'}},
+            'simulcast': False,
         })
 
     def test_endpoints(self):
@@ -284,6 +285,47 @@ class TestApi(unittest.TestCase):
         self.assertEqual(self.get('/api/v1/tracks/1/summary', station=1)['plays'], 1)
         self.get('/api/v1/tracks/99/summary', 404)
         self.get('/api/v1/interprets/99/summary', 404)
+
+    def test_simulcast(self):
+        """A broadcast shared by the stations is counted once, unless of one station"""
+        db = playlister.db.open_database(self.path)
+        with db:
+            for station, offset in ((1, 0), (2, 1)):
+                start = T0 + datetime.timedelta(hours=3, minutes=offset)
+                DatabaseWriter(db, model.Station.get_by_id(station)).write(T0, [
+                    data.Played(start=start, interpret_name='Shared', track_name='A'),
+                    data.Played(start=start + datetime.timedelta(minutes=4), interpret_name='Shared', track_name='B'),
+                ])
+            track = model.Track.get(model.Track.name == 'A').id
+            interpret = model.Interpret.get(model.Interpret.name == 'Shared').id
+        playlister.db.open_database(self.path, readonly=True)  # the models bound to the database of the API again
+        since = (T0 + datetime.timedelta(hours=2)).isoformat()
+
+        def plays(entries):
+            return {e['track']['name'] if 'track' in e else e['interpret']['name']: e['plays'] for e in entries}
+
+        self.assertEqual([e['simulcast'] for e in self.get('/api/v1/played', since=since)['data'][:4]],
+                         [True, False, True, False])
+        self.assertEqual(plays(self.get('/api/v1/stats/top-tracks', since=since)), {'A': 1, 'B': 1})
+        self.assertEqual(plays(self.get('/api/v1/stats/top-tracks', since=since, station=2)), {'A': 1, 'B': 1})
+        self.assertEqual(plays(self.get('/api/v1/stats/top-interprets', since=since)), {'Shared': 2})
+        self.assertEqual(plays(self.get('/api/v1/stats/new-tracks', since=since)['data']), {'A': 1, 'B': 1})
+        self.assertEqual(plays(self.get('/api/v1/stats/trending', since=since)), {'A': 1, 'B': 1})
+        self.assertEqual(plays(self.get('/api/v1/search', q='shared')['interprets']), {'Shared': 2})
+        self.assertEqual(self.summary(f'/api/v1/tracks/{track}/summary'), {
+            'plays': 1, 'stations': 2, 'tracks': 1,
+            'first_played': '2025-02-06T15:00:00Z', 'first_station': 1, 'last_played': '2025-02-06T15:01:00Z',
+            'last_station': 2,
+        })
+        self.assertEqual(self.get(f'/api/v1/tracks/{track}/summary', station=2)['plays'], 1)
+        self.assertEqual(self.get('/api/v1/stats/summary', since=since)['plays'], 2)
+        self.assertEqual(self.get(f'/api/v1/interprets/{interpret}/summary', station=2)['plays'], 2)
+        self.assertEqual([e['plays'] for e in self.get(f'/api/v1/tracks/{track}/plays-by-station')], [1, 1])
+        self.assertEqual(self.get(f'/api/v1/tracks/{track}/plays-by-day')[0]['plays'], 1)
+        self.assertEqual(self.get(f'/api/v1/tracks/{track}/plays-by-hour')[0]['plays'], 1)
+        self.assertEqual(self.get(f'/api/v1/tracks/{track}/plays-by-month')[0]['plays'], 1)
+        self.assertEqual(self.get(f'/api/v1/interprets/{interpret}/plays-by-month', station=2)[0]['plays'], 2)
+        self.assertEqual(sum(e['plays'] for e in self.get('/api/v1/stations/2/plays-by-hour', since=since)), 2)
 
     def test_statsSpan(self):
         self.assertEqual(self.get('/api/v1/stats/span'), {

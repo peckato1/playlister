@@ -33,6 +33,7 @@ class TrackPlayed(pydantic.BaseModel):
     synced_at: datetime.datetime
     station: Station
     track: Track
+    simulcast: bool  # a copy of the broadcast of another station, which played it before
 
 
 class TrackPlays(pydantic.BaseModel):

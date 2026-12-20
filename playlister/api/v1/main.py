@@ -70,6 +70,14 @@ def of_stations(query, station: int | None, category: str | None, column=None):
     return query
 
 
+def once(query, station: int | None):
+    """
+    The plays counting a broadcast shared by several stations once (see playlister.simulcast), unless of one
+    station, which played it.
+    """
+    return query if station is not None else query.where(~m.TrackPlayed.simulcast)
+
+
 class PeriodQ:
     """Plays since and until a time, optionally of one station or of the stations of a category"""
 
@@ -92,6 +100,10 @@ class PeriodQ:
         if self.until is not None:
             query = query.where(m.TrackPlayed.start < self.until)
         return of_stations(query, self.station, self.category)
+
+    def counted(self, query):
+        """The plays to count: a broadcast shared by the stations once"""
+        return once(self(query), self.station)
 
 
 class StatsQ(PeriodQ):
@@ -134,7 +146,7 @@ def plays_by_hour(query) -> list[apimodel.HourPlays]:
 
 def plays_by_month(query, station: int | None, category: str | None) -> list[apimodel.MonthPlays]:
     """Plays per month, from the first play up to the current month, including months without plays"""
-    query = of_stations(query, station, category)
+    query = once(of_stations(query, station, category), station)
 
     counts: dict[tuple[int, int], int] = {}
     for (start,) in query.select(m.TrackPlayed.start).tuples():
@@ -168,7 +180,7 @@ def plays_of(column, ids: list[int]) -> dict[int, int]:
     query = (m.TrackPlayed
              .select(column, peewee.fn.COUNT(m.TrackPlayed.start))
              .join(m.Track)
-             .where(column.in_(ids))
+             .where(column.in_(ids), ~m.TrackPlayed.simulcast)
              .group_by(column))
     return dict(query.tuples())
 
@@ -182,9 +194,14 @@ def plays_by_station(query) -> list[apimodel.StationPlays]:
             for row in query]
 
 
-def plays_summary(query) -> apimodel.PlaysSummary:
+def plays_summary(query, station: int | None) -> apimodel.PlaysSummary:
+    """Of the plays of the station, when given, otherwise of several stations, counting a shared broadcast once"""
+    if station is not None:
+        plays = peewee.fn.COUNT(m.TrackPlayed.start)
+    else:
+        plays = peewee.fn.COALESCE(peewee.fn.SUM(~m.TrackPlayed.simulcast), 0)
     plays, stations, tracks, first, last = query.select(
-        peewee.fn.COUNT(m.TrackPlayed.start),
+        plays,
         peewee.fn.COUNT(m.TrackPlayed.station.distinct()),
         peewee.fn.COUNT(m.TrackPlayed.track.distinct()),
         peewee.fn.MIN(m.TrackPlayed.start),
@@ -268,13 +285,13 @@ def station_now_playing(station_id: int, request: fastapi.Request) -> apimodel.S
 @router.get("/stats/top-tracks")
 def top_tracks(stats: Stats, interpret: int | None = None) -> list[apimodel.TrackPlays]:
     plays = peewee.fn.COUNT(m.TrackPlayed.start).alias('plays')
-    query = stats(m.TrackPlayed
-                  .select(m.Track, m.Interpret, plays)
-                  .join(m.Track)
-                  .join(m.Interpret)
-                  .group_by(m.Track.id)
-                  .order_by(plays.desc(), m.Track.name_norm)
-                  .limit(stats.limit))
+    query = stats.counted(m.TrackPlayed
+                          .select(m.Track, m.Interpret, plays)
+                          .join(m.Track)
+                          .join(m.Interpret)
+                          .group_by(m.Track.id)
+                          .order_by(plays.desc(), m.Track.name_norm)
+                          .limit(stats.limit))
     if interpret is not None:
         query = query.where(m.Track.interpret == interpret)
     return [apimodel.TrackPlays.model_validate(row, from_attributes=True) for row in query]
@@ -283,13 +300,13 @@ def top_tracks(stats: Stats, interpret: int | None = None) -> list[apimodel.Trac
 @router.get("/stats/top-interprets")
 def top_interprets(stats: Stats) -> list[apimodel.InterpretPlays]:
     plays = peewee.fn.COUNT(m.TrackPlayed.start).alias('plays')
-    query = stats(m.TrackPlayed
-                  .select(m.Interpret, plays)
-                  .join(m.Track)
-                  .join(m.Interpret)
-                  .group_by(m.Interpret.id)
-                  .order_by(plays.desc(), m.Interpret.name_norm)
-                  .limit(stats.limit))
+    query = stats.counted(m.TrackPlayed
+                          .select(m.Interpret, plays)
+                          .join(m.Track)
+                          .join(m.Interpret)
+                          .group_by(m.Interpret.id)
+                          .order_by(plays.desc(), m.Interpret.name_norm)
+                          .limit(stats.limit))
     return [apimodel.InterpretPlays(interpret=apimodel.Interpret.model_validate(row.track.interpret, from_attributes=True),
                                    plays=row.plays) for row in query]
 
@@ -307,7 +324,7 @@ def stats_span() -> apimodel.PlaysSpan:
 @router.get("/stats/summary")
 def stats_summary(period: Period) -> apimodel.PlaysSummary:
     """Plays, stations and different tracks in the period, of all stations or the given ones"""
-    return plays_summary(period(m.TrackPlayed.select()))
+    return plays_summary(period(m.TrackPlayed.select()), period.station)
 
 
 @router.get("/stats/trending")
@@ -329,7 +346,7 @@ def trending(stats: Stats) -> list[apimodel.TrendingTrack]:
              .having(plays > previous)
              .order_by((plays - previous).desc(), plays.desc(), m.Track.name_norm)
              .limit(stats.limit))
-    query = of_stations(query, stats.station, stats.category)
+    query = once(of_stations(query, stats.station, stats.category), stats.station)
     return [apimodel.TrendingTrack.model_validate(row, from_attributes=True) for row in query]
 
 
@@ -344,13 +361,13 @@ def new_tracks(pagination: Pagination, period: Period) -> apimodel.PaginatedResp
     played_before = of_stations(played_before, period.station, period.category, earlier.station)
 
     plays = peewee.fn.COUNT(m.TrackPlayed.start).alias('plays')
-    return pagination(period(m.TrackPlayed
-                             .select(m.Track, m.Interpret, plays)
-                             .join(m.Track)
-                             .join(m.Interpret)
-                             .where(~peewee.fn.EXISTS(played_before))
-                             .group_by(m.Track.id)
-                             .order_by(plays.desc(), m.Track.name_norm)))
+    return pagination(period.counted(m.TrackPlayed
+                                     .select(m.Track, m.Interpret, plays)
+                                     .join(m.Track)
+                                     .join(m.Interpret)
+                                     .where(~peewee.fn.EXISTS(played_before))
+                                     .group_by(m.Track.id)
+                                     .order_by(plays.desc(), m.Track.name_norm)))
 
 
 @router.get("/search")
@@ -468,12 +485,12 @@ def interpret_plays_by_month(interpret_id: int, station: int | None = None,
 
 @router.get("/interprets/{interpret_id}/plays-by-day")
 def interpret_plays_by_day(interpret_id: int, period: Period) -> list[apimodel.DayPlays]:
-    return plays_by_day(period(m.TrackPlayed.select().join(m.Track).where(m.Track.interpret == interpret_id)))
+    return plays_by_day(period.counted(m.TrackPlayed.select().join(m.Track).where(m.Track.interpret == interpret_id)))
 
 
 @router.get("/interprets/{interpret_id}/plays-by-hour")
 def interpret_plays_by_hour(interpret_id: int, period: Period) -> list[apimodel.HourPlays]:
-    return plays_by_hour(period(m.TrackPlayed.select().join(m.Track).where(m.Track.interpret == interpret_id)))
+    return plays_by_hour(period.counted(m.TrackPlayed.select().join(m.Track).where(m.Track.interpret == interpret_id)))
 
 
 @router.get("/interprets/{interpret_id}/plays-by-station")
@@ -485,7 +502,7 @@ def interpret_plays_by_station(interpret_id: int, period: Period) -> list[apimod
 def interpret_summary(interpret_id: int, period: Period) -> apimodel.PlaysSummary:
     """Of the period and stations when given, otherwise of all the plays"""
     m.Interpret.get_by_id(interpret_id)
-    return plays_summary(period(m.TrackPlayed.select().join(m.Track).where(m.Track.interpret == interpret_id)))
+    return plays_summary(period(m.TrackPlayed.select().join(m.Track).where(m.Track.interpret == interpret_id)), period.station)
 
 
 @router.get("/tracks")
@@ -518,12 +535,12 @@ def track_plays_by_month(track_id: int, station: int | None = None, category: st
 
 @router.get("/tracks/{track_id}/plays-by-day")
 def track_plays_by_day(track_id: int, period: Period) -> list[apimodel.DayPlays]:
-    return plays_by_day(period(m.TrackPlayed.select().where(m.TrackPlayed.track == track_id)))
+    return plays_by_day(period.counted(m.TrackPlayed.select().where(m.TrackPlayed.track == track_id)))
 
 
 @router.get("/tracks/{track_id}/plays-by-hour")
 def track_plays_by_hour(track_id: int, period: Period) -> list[apimodel.HourPlays]:
-    return plays_by_hour(period(m.TrackPlayed.select().where(m.TrackPlayed.track == track_id)))
+    return plays_by_hour(period.counted(m.TrackPlayed.select().where(m.TrackPlayed.track == track_id)))
 
 
 @router.get("/tracks/{track_id}/plays-by-station")
@@ -535,4 +552,4 @@ def track_plays_by_station(track_id: int, period: Period) -> list[apimodel.Stati
 def track_summary(track_id: int, period: Period) -> apimodel.PlaysSummary:
     """Of the period and stations when given, otherwise of all the plays"""
     m.Track.get_by_id(track_id)
-    return plays_summary(period(m.TrackPlayed.select().where(m.TrackPlayed.track == track_id)))
+    return plays_summary(period(m.TrackPlayed.select().where(m.TrackPlayed.track == track_id)), period.station)
