@@ -221,6 +221,24 @@ class TestApi(unittest.TestCase):
         self.assertEqual(self.get('/api/v1/interprets/2/plays-by-day'), [{'day': '2025-02-06', 'plays': 1}])
         self.get('/api/v1/tracks/1/plays-by-day', 400, since='2025-02-06T12:30:00')
 
+    def test_category(self):
+        with sqlite3.connect(self.path) as conn:
+            conn.execute("UPDATE station SET category = 'regional' WHERE name = 'Dvojka'")
+        conn.close()
+        # the plays: track 1 at 12:00 on Radiožurnál and 13:00 on Dvojka, track 2 at 12:05 on Radiožurnál
+        self.assertEqual(self.played_ids('/api/v1/interprets/1/played', category='regional'), [(2, 1)])
+        self.assertEqual(self.played_ids('/api/v1/interprets/1/played', category='national'), [(1, 1)])
+        self.assertEqual(self.played_ids('/api/v1/interprets/1/played', category='foo'), [])
+        self.assertEqual(self.get('/api/v1/stats/summary', category='national')['plays'], 2)
+        self.assertEqual([e['track']['id'] for e in self.get('/api/v1/stats/top-tracks', category='regional')], [1])
+        self.assertEqual(self.get('/api/v1/tracks/1/plays-by-month', category='regional')[0]['plays'], 1)
+        self.assertEqual(self.get('/api/v1/interprets/1/plays-by-day', category='national'), [{'day': '2025-02-06', 'plays': 1}])
+        # new on the regional stations, though played on a national one before
+        self.assertEqual([e['track']['id'] for e in self.get('/api/v1/stats/new-tracks', since='2025-02-06T12:30:00Z',
+                                                             category='regional')['data']], [1])
+        self.assertEqual([e['track']['id'] for e in self.get('/api/v1/stats/trending', since='2025-02-06T12:30:00Z',
+                                                             until='2025-02-06T13:30:00Z', category='regional')], [1])
+
     def test_playsByStation(self):
         def by_station(url):
             return [(e['station']['name'], e['plays']) for e in self.get(url)]

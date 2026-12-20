@@ -59,28 +59,39 @@ def search_sort(*fields: str):
     return typing.Annotated[SearchSortQ, fastapi.Depends(SearchSortQ)]
 
 
+def of_stations(query, station: int | None, category: str | None, column=None):
+    """Only the plays of the station, or of the stations of the category, when given; of the station column of
+    TrackPlayed unless another is given, e.g. of an alias"""
+    column = column or m.TrackPlayed.station
+    if station is not None:
+        query = query.where(column == station)
+    if category is not None:
+        query = query.where(column.in_(m.Station.select(m.Station.id).where(m.Station.category == category)))
+    return query
+
+
 class PeriodQ:
-    """Plays since and until a time, optionally of one station"""
+    """Plays since and until a time, optionally of one station or of the stations of a category"""
 
     def __init__(self,
                  since: datetime.datetime | None = None,
                  until: datetime.datetime | None = None,
-                 station: int | None = None):
+                 station: int | None = None,
+                 category: typing.Annotated[str | None, fastapi.Query(description="e.g. national or regional")] = None):
         for name, value in (('since', since), ('until', until)):
             if value is not None and value.tzinfo is None:
                 raise fastapi.HTTPException(status_code=400, detail=f"'{name}' must include a timezone")
         self.since = since
         self.until = until
         self.station = station
+        self.category = category
 
     def __call__(self, query):
         if self.since is not None:
             query = query.where(m.TrackPlayed.start >= self.since)
         if self.until is not None:
             query = query.where(m.TrackPlayed.start < self.until)
-        if self.station is not None:
-            query = query.where(m.TrackPlayed.station == self.station)
-        return query
+        return of_stations(query, self.station, self.category)
 
 
 class StatsQ(PeriodQ):
@@ -90,8 +101,9 @@ class StatsQ(PeriodQ):
                  since: datetime.datetime | None = None,
                  until: datetime.datetime | None = None,
                  station: int | None = None,
+                 category: typing.Annotated[str | None, fastapi.Query(description="e.g. national or regional")] = None,
                  limit: typing.Annotated[int, fastapi.Query(ge=1, le=500)] = 50):
-        super().__init__(since, until, station)
+        super().__init__(since, until, station, category)
         self.limit = limit
 
 
@@ -108,11 +120,6 @@ def plays_by_day(query) -> list[apimodel.DayPlays]:
     return [apimodel.DayPlays(day=day, plays=plays) for day, plays in sorted(counts.items())]
 
 
-def of_station(query, station: int | None):
-    """Only the plays of the station, when one is given"""
-    return query if station is None else query.where(m.TrackPlayed.station == station)
-
-
 def plays_by_hour(query) -> list[apimodel.HourPlays]:
     """Plays per weekday and hour of the day, only those with plays"""
     # counted per hour since the epoch in the database, not play by play; the offsets of the timezone are whole hours,
@@ -125,9 +132,9 @@ def plays_by_hour(query) -> list[apimodel.HourPlays]:
     return [apimodel.HourPlays(weekday=weekday, hour=hour, plays=plays) for (weekday, hour), plays in sorted(counts.items())]
 
 
-def plays_by_month(query, station: int | None) -> list[apimodel.MonthPlays]:
+def plays_by_month(query, station: int | None, category: str | None) -> list[apimodel.MonthPlays]:
     """Plays per month, from the first play up to the current month, including months without plays"""
-    query = of_station(query, station)
+    query = of_stations(query, station, category)
 
     counts: dict[tuple[int, int], int] = {}
     for (start,) in query.select(m.TrackPlayed.start).tuples():
@@ -307,21 +314,19 @@ def trending(stats: Stats) -> list[apimodel.TrendingTrack]:
              .having(plays > previous)
              .order_by((plays - previous).desc(), plays.desc(), m.Track.name_norm)
              .limit(stats.limit))
-    if stats.station is not None:
-        query = query.where(m.TrackPlayed.station == stats.station)
+    query = of_stations(query, stats.station, stats.category)
     return [apimodel.TrendingTrack.model_validate(row, from_attributes=True) for row in query]
 
 
 @router.get("/stats/new-tracks")
 def new_tracks(pagination: Pagination, period: Period) -> apimodel.PaginatedResponse[apimodel.TrackPlays]:
-    """Tracks first played in the period, of all stations or on one, the most played first; 'since' is required.
-    First as far as the database goes back."""
+    """Tracks first played in the period, of all stations or on the given ones, the most played first; 'since' is
+    required. First as far as the database goes back."""
     if period.since is None:
         raise fastapi.HTTPException(status_code=400, detail="'since' is required")
     earlier = m.TrackPlayed.alias()
     played_before = earlier.select(earlier.track).where(earlier.track == m.TrackPlayed.track, earlier.start < period.since)
-    if period.station is not None:
-        played_before = played_before.where(earlier.station == period.station)
+    played_before = of_stations(played_before, period.station, period.category, earlier.station)
 
     plays = peewee.fn.COUNT(m.TrackPlayed.start).alias('plays')
     return pagination(period(m.TrackPlayed
@@ -441,8 +446,9 @@ def interpret_played(interpret_id: int, pagination: Pagination, search: SearchSo
                                     .order_by(m.TrackPlayed.start.desc()))))
 
 @router.get("/interprets/{interpret_id}/plays-by-month")
-def interpret_plays_by_month(interpret_id: int, station: int | None = None) -> list[apimodel.MonthPlays]:
-    return plays_by_month(m.TrackPlayed.select().join(m.Track).where(m.Track.interpret == interpret_id), station)
+def interpret_plays_by_month(interpret_id: int, station: int | None = None,
+                             category: str | None = None) -> list[apimodel.MonthPlays]:
+    return plays_by_month(m.TrackPlayed.select().join(m.Track).where(m.Track.interpret == interpret_id), station, category)
 
 
 @router.get("/interprets/{interpret_id}/plays-by-day")
@@ -490,8 +496,8 @@ def track_played(track_id: int, pagination: Pagination, search: SearchSortPlayed
 
 
 @router.get("/tracks/{track_id}/plays-by-month")
-def track_plays_by_month(track_id: int, station: int | None = None) -> list[apimodel.MonthPlays]:
-    return plays_by_month(m.TrackPlayed.select().where(m.TrackPlayed.track == track_id), station)
+def track_plays_by_month(track_id: int, station: int | None = None, category: str | None = None) -> list[apimodel.MonthPlays]:
+    return plays_by_month(m.TrackPlayed.select().where(m.TrackPlayed.track == track_id), station, category)
 
 
 @router.get("/tracks/{track_id}/plays-by-day")
