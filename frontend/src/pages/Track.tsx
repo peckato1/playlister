@@ -16,7 +16,7 @@ import PageHeader from '../components/layout/PageHeader';
 import { useApi } from '../hooks/useApi';
 import { PlaysSummary, Track } from '../model';
 import { interpretPath, trackPath, useCanonicalPath } from '../paths';
-import { usePageFilter } from '../pageFilter';
+import { LinkSearch, usePageFilter } from '../pageFilter';
 
 export default function TrackPage() {
   const { t } = useTranslation()
@@ -29,24 +29,26 @@ export default function TrackPage() {
   useCanonicalPath(track.data && String(track.data.id) === trackId ? trackPath(track.data) : undefined)
 
   return (
-    <Page>
-      <PageHeader
-        breadcrumbs={interpret && [{ label: interpret.name, to: interpretPath(interpret) }, { label: track.data!.name }]}
-        kind={t('track.kind')}
-        title={track.data?.name ?? ' '}
-        meta={interpret && <>{t('track.by')} <Link to={interpretPath(interpret)} sx={{ fontWeight: 600, color: 'text.primary' }}>{interpret.name}</Link></>}
-        actions={track.data && <MusicServiceLinks interpret={track.data.interpret.name} track={track.data.name} />}
-      />
-      <PageFilterBar filter={filter} firstYear={debut.data?.first_played ? dayjs(debut.data.first_played).year() : undefined} />
-      <StatTiles tiles={summaryTiles(summary.data, 'stations', debut.data, !!(filter.since || filter.until))} />
-      <PlaysOverTime resource={`/tracks/${trackId}/plays`} filter={filter} />
-      {/* of the same height, the stations collapsed to about that of the hour grid */}
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2, alignItems: 'stretch' }}>
-        <StationBars resource={`/tracks/${trackId}/plays-by-station`} params={filter.params} text={filter.text} />
-        <HourGrid resource={`/tracks/${trackId}/plays-by-hour`} params={filter.params}
-          subtitle={t('hours.subtitle', { period: filter.text })} />
-      </Box>
-      <PlaysTable resource={`/tracks/${trackId}/played`} params={filter.params} text={filter.text} />
-    </Page>
+    <LinkSearch value={filter.linkSearch()}>
+      <Page>
+        <PageHeader
+          breadcrumbs={interpret && [{ label: interpret.name, to: interpretPath(interpret) }, { label: track.data!.name }]}
+          kind={t('track.kind')}
+          title={track.data?.name ?? ' '}
+          meta={interpret && <>{t('track.by')} <Link to={interpretPath(interpret)} sx={{ fontWeight: 600, color: 'text.primary' }}>{interpret.name}</Link></>}
+          actions={track.data && <MusicServiceLinks interpret={track.data.interpret.name} track={track.data.name} />}
+        />
+        <PageFilterBar filter={filter} firstYear={debut.data?.first_played ? dayjs(debut.data.first_played).year() : undefined} />
+        <StatTiles tiles={summaryTiles(summary.data, 'stations', debut.data, !!(filter.since || filter.until))} />
+        <PlaysOverTime resource={`/tracks/${trackId}/plays`} filter={filter} />
+        {/* of the same height, the stations collapsed to about that of the hour grid */}
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2, alignItems: 'stretch' }}>
+          <StationBars resource={`/tracks/${trackId}/plays-by-station`} params={filter.params} text={filter.text} />
+          <HourGrid resource={`/tracks/${trackId}/plays-by-hour`} params={filter.params}
+            subtitle={t('hours.subtitle', { period: filter.text })} />
+        </Box>
+        <PlaysTable resource={`/tracks/${trackId}/played`} params={filter.params} text={filter.text} />
+      </Page>
+    </LinkSearch>
   )
 }

@@ -1,3 +1,4 @@
+import { createContext } from 'react';
 import { useSearchParams } from 'react-router';
 import dayjs from 'dayjs';
 import { useApi } from './hooks/useApi';
@@ -13,6 +14,9 @@ export type PeriodChoice = Period | `Y${number}` | 'custom'
 
 /** The rolling periods of the choice, in its order; labels are `filter.rolling.*` */
 export const ROLLING: Period[] = ['all', 'week', 'month', 'year']
+
+/** The search the links to tracks and interprets add, e.g. `?period=week`: the filter of the page they are on */
+export const LinkSearch = createContext('')
 
 /**
  * What a page shows, kept in the URL: a rolling period (`period`) or days from and to, both included (`from`, `to`),
@@ -54,6 +58,19 @@ export function usePageFilter(defaultPeriod: Period = 'all') {
     isAll: !since && !until && station === '',
     /** E.g. 'in 2025', 'on Wed 16 Dec 2026', 'of all time' */
     text: describe(choice, from, to, period, earliest),
+    /**
+     * The search of a link to a track or interpret, for this period and, unless left out, these stations; their pages
+     * show all time by default
+     */
+    linkSearch(withStation = true) {
+      const params = new URLSearchParams()
+      if (from) params.set('from', from)
+      if (to) params.set('to', to)
+      if (!dated && period !== 'all') params.set('period', period)
+      if (withStation && station !== '') params.set('station', String(station))
+      const search = params.toString()
+      return search && `?${search}`
+    },
     /** Whether some of the days, YYYY-MM-DD, from and to, both included, are in the period, e.g. to fade the others */
     inPeriod: (first: string, last = first) =>
       (!since || dayjs(last).add(1, 'day').isAfter(since)) && (!until || dayjs(first).isBefore(until)),

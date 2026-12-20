@@ -23,7 +23,7 @@ import Section from '../components/layout/Section';
 import { useApi } from '../hooks/useApi';
 import { formatDate } from '../i18n/format';
 import { Paginated, Station, StationNow, TrackPlayed } from '../model';
-import { usePageFilter } from '../pageFilter';
+import { LinkSearch, usePageFilter } from '../pageFilter';
 import { stationPath, useCanonicalPath } from '../paths';
 import { DAY_FORMAT, formatTime, parseTime } from '../time';
 
@@ -236,7 +236,10 @@ function MostPlayed({ stationId }: { stationId: string }) {
     <>
       <PageFilterBar filter={filter} stations={false} />
       <StationProfile station={Number(stationId)} filter={filter} />
-      <TopLists filter={filter} station={Number(stationId)} />
+      {/* the period only, the pages of the tracks and interprets show all stations */}
+      <LinkSearch value={filter.linkSearch(false)}>
+        <TopLists filter={filter} station={Number(stationId)} />
+      </LinkSearch>
       <HourGrid
         resource={`/stations/${stationId}/plays-by-hour`}
         params={{ since: filter.params.since, until: filter.params.until }}

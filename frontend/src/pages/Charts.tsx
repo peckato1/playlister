@@ -3,7 +3,7 @@ import PageFilterBar from '../components/PageFilterBar';
 import TopLists from '../components/TopLists';
 import Page from '../components/layout/Page';
 import PageHeader from '../components/layout/PageHeader';
-import { usePageFilter } from '../pageFilter';
+import { LinkSearch, usePageFilter } from '../pageFilter';
 
 export default function Charts() {
   const { t } = useTranslation()
@@ -12,7 +12,9 @@ export default function Charts() {
     <Page>
       <PageHeader title={t('charts.title')} />
       <PageFilterBar filter={filter} />
-      <TopLists filter={filter} />
+      <LinkSearch value={filter.linkSearch()}>
+        <TopLists filter={filter} />
+      </LinkSearch>
     </Page>
   )
 }
