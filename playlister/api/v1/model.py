@@ -14,6 +14,7 @@ class Station(pydantic.BaseModel):
     loader_interval: datetime.timedelta | None
     active: bool
     category: str
+    url: str | None  # web page of the station
 
 
 class Interpret(pydantic.BaseModel):

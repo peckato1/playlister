@@ -68,7 +68,7 @@ class TestApi(unittest.TestCase):
         self.assertEqual(res['data'][0], {
             'start': '2025-02-06T13:00:00Z',
             'synced_at': '2025-02-06T12:00:00Z',
-            'station': {'id': 2, 'name': 'Dvojka', 'loader_interval': None, 'active': True, 'category': 'national'},
+            'station': {'id': 2, 'name': 'Dvojka', 'loader_interval': None, 'active': True, 'category': 'national', 'url': None},
             'track': {'id': 1, 'name': 'Proměny', 'interpret': {'id': 1, 'name': 'ČECHOMOR'}},
         })
 
@@ -328,11 +328,11 @@ class TestApi(unittest.TestCase):
             'Dvojka': Loader.LoaderException('timeout'),
         }
         self.assertEqual(self.get('/api/v1/now'), [
-            {'station': {'id': 1, 'name': 'Radiožurnál', 'loader_interval': None, 'active': True, 'category': 'national'},
+            {'station': {'id': 1, 'name': 'Radiožurnál', 'loader_interval': None, 'active': True, 'category': 'national', 'url': None},
              'status': 'music', 'since': '2025-02-06T12:00:00Z', 'track_name': 'PROMĚNY', 'interpret_name': 'čechomor',
              'interpret': {'id': 1, 'name': 'ČECHOMOR'},
              'track': {'id': 1, 'name': 'Proměny', 'interpret': {'id': 1, 'name': 'ČECHOMOR'}}},
-            {'station': {'id': 2, 'name': 'Dvojka', 'loader_interval': None, 'active': True, 'category': 'national'},
+            {'station': {'id': 2, 'name': 'Dvojka', 'loader_interval': None, 'active': True, 'category': 'national', 'url': None},
              'status': 'unknown', 'since': None, 'track_name': None, 'interpret_name': None,
              'interpret': None, 'track': None},
         ])

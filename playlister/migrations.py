@@ -86,6 +86,10 @@ MIGRATIONS: list[list[str]] = [
         'CREATE INDEX "trackplayed_start" ON "trackplayed" ("start")',
         'CREATE INDEX "trackplayed_track_id" ON "trackplayed" ("track_id")',
     ],
+    # 6: web page of the station
+    [
+        'ALTER TABLE "station" ADD COLUMN "url" VARCHAR(255)',
+    ],
 ]
 
 

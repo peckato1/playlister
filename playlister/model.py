@@ -91,6 +91,7 @@ class Station(BaseModel):
     last_error = peewee.TextField(null=True)
     active = peewee.BooleanField(default=True, constraints=[peewee.SQL('DEFAULT 1')])  # fetched by the daemon
     category = peewee.CharField(default='national', constraints=[peewee.SQL("DEFAULT 'national'")])  # for grouping in the UI
+    url = peewee.CharField(null=True)  # web page of the station
 
 
 class LoaderParams(BaseModel):
