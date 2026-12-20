@@ -158,13 +158,21 @@ class TrackPlayed(BaseModel):
     # the largest table by far: stored without a rowid, ordered by the primary key, so that the key is not
     # stored twice; it also serves the queries by station, which need no index of their own
     station = peewee.ForeignKeyField(Station, backref='played', column_name='station_id', index=False)
-    start = UnixTimeField(index=True)
-    track = peewee.ForeignKeyField(Track, backref='played', column_name='track_id')
+    start = UnixTimeField()
+    track = peewee.ForeignKeyField(Track, backref='played', column_name='track_id', index=False)
     synced_at = UnixTimeField()
+    # a copy of the broadcast of another station, see simulcast.py
+    simulcast = peewee.BooleanField(default=False, constraints=[peewee.SQL('DEFAULT 0')])
 
     class Meta:
         primary_key = peewee.CompositeKey('station', 'start', 'track')
         without_rowid = True
+        # with the copies in them, so that the counts of several stations which leave them out are read from the
+        # indexes only, not from the table
+        indexes = (
+            (('start', 'simulcast'), False),
+            (('track', 'simulcast'), False),
+        )
 
 
 MODELS = [Station, LoaderParams, Interpret, InterpretMetadata, Track, TrackMetadata, TrackPlayed]

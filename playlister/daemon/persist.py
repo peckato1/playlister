@@ -1,6 +1,6 @@
 import datetime
 from loguru import logger
-from .. import model
+from .. import model, simulcast
 
 
 def createMetadata(metadata_cls, instance: model.BaseModel, meta: dict):
@@ -31,6 +31,8 @@ class DatabaseWriter:
 
             for entry in new:
                 self._persist_entry(entry, sync_time)
+            if new:
+                simulcast.mark(self.db, min(e.start for e in new), max(e.start for e in new))
 
     @staticmethod
     def _entry_key(entry):

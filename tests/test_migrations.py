@@ -40,7 +40,8 @@ class TestMigrations(unittest.TestCase):
                             "('2025-02-06 12:00:05.000000+00:00', 1, 1, '2025-02-06 12:03:00.000000+00:00')")
         migrate(self.db)
 
-        self.assertEqual(self.db.execute_sql('SELECT * FROM trackplayed').fetchall(), [(1, 1738843205, 1, 1738843380)])
+        self.assertEqual(self.db.execute_sql('SELECT station_id, start, track_id, synced_at FROM trackplayed').fetchall(),
+                         [(1, 1738843205, 1, 1738843380)])
         played = model.TrackPlayed.get()
         self.assertEqual(played.start, datetime.datetime(2025, 2, 6, 12, 0, 5, tzinfo=datetime.UTC))
         self.assertEqual(played.synced_at, datetime.datetime(2025, 2, 6, 12, 3, tzinfo=datetime.UTC))

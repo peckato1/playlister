@@ -27,7 +27,8 @@ class TestPersisting(DBTest):
             'start': self.sync_time - datetime.timedelta(minutes=5),
             'station': 1,
             'synced_at': self.sync_time,
-            'track': 1
+            'track': 1,
+            'simulcast': False
         }])
         self.assertDbEqual(model.Interpret, [{
             'id': 1,
@@ -67,22 +68,26 @@ class TestPersisting(DBTest):
             'start': self.sync_time - datetime.timedelta(minutes=5),
             'station': 1,
             'synced_at': self.sync_time,
-            'track': 1
+            'track': 1,
+            'simulcast': False
         }, {
             'start': self.sync_time + datetime.timedelta(minutes=50),
             'station': 1,
             'synced_at': self.sync_time + datetime.timedelta(hours=1),
-            'track': 1
+            'track': 1,
+            'simulcast': False
         }, {
             'start': self.sync_time + datetime.timedelta(minutes=55),
             'station': 1,
             'synced_at': self.sync_time + datetime.timedelta(hours=1),
-            'track': 2
+            'track': 2,
+            'simulcast': False
         }, {
             'start': self.sync_time + datetime.timedelta(minutes=58),
             'station': 1,
             'synced_at': self.sync_time + datetime.timedelta(hours=1),
-            'track': 3
+            'track': 3,
+            'simulcast': False
         }])
         self.assertDbEqual(model.Interpret, [{
             'id': 1,
@@ -127,7 +132,8 @@ class TestPersisting(DBTest):
             'start': self.sync_time - datetime.timedelta(minutes=1),
             'station': 1,
             'synced_at': self.sync_time,
-            'track': 1
+            'track': 1,
+            'simulcast': False
         }])
         self.assertDbEqual(model.Interpret, [{
             'id': 1,
@@ -159,7 +165,8 @@ class TestPersisting(DBTest):
             'start': self.sync_time - datetime.timedelta(minutes=1),
             'station': 1,
             'synced_at': self.sync_time,
-            'track': 1
+            'track': 1,
+            'simulcast': False
         }])
         self.assertDbEqual(model.Interpret, [{
             'id': 1,
@@ -194,7 +201,8 @@ class TestPersisting(DBTest):
             'start': self.sync_time - datetime.timedelta(minutes=1),
             'station': 1,
             'synced_at': self.sync_time,
-            'track': 1
+            'track': 1,
+            'simulcast': False
         }])
         self.assertDbEqual(model.Interpret, [{
             'id': 1,
@@ -218,12 +226,14 @@ class TestPersisting(DBTest):
             'start': self.sync_time - datetime.timedelta(minutes=1),
             'station': 1,
             'synced_at': self.sync_time,
-            'track': 1
+            'track': 1,
+            'simulcast': False
         }, {
             'start': self.sync_time + datetime.timedelta(minutes=50),
             'station': 1,
             'synced_at': self.sync_time + datetime.timedelta(hours=1),
-            'track': 1
+            'track': 1,
+            'simulcast': False
         }])
         self.assertDbEqual(model.Interpret, [{
             'id': 1,
@@ -260,12 +270,14 @@ class TestPersisting(DBTest):
             'start': self.sync_time - datetime.timedelta(minutes=1),
             'station': 1,
             'synced_at': self.sync_time,
-            'track': 1
+            'track': 1,
+            'simulcast': False
         }, {
             'start': self.sync_time - datetime.timedelta(minutes=1),
             'station': 2,
             'synced_at': self.sync_time,
-            'track': 1
+            'track': 1,
+            'simulcast': True  # the same track at the same time, see test_simulcast
         }])
 
     def test_multipleScrapesOfSameEntry(self):
@@ -289,12 +301,14 @@ class TestPersisting(DBTest):
             'start': self.sync_time - datetime.timedelta(minutes=1),
             'station': 1,
             'synced_at': self.sync_time, # must preserve the first sync time
-            'track': 1
+            'track': 1,
+            'simulcast': False
         }, {
             'start': self.sync_time + datetime.timedelta(minutes=5),
             'station': 1,
             'synced_at': self.sync_time + datetime.timedelta(hours=1),
-            'track': 1
+            'track': 1,
+            'simulcast': False
         }])
 
     def test_unicodeCaseInsensitivity(self):

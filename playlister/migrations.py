@@ -13,6 +13,8 @@ import collections.abc
 import peewee
 from loguru import logger
 
+from . import simulcast
+
 Step = str | collections.abc.Callable[[peewee.SqliteDatabase], None]
 
 MIGRATIONS: list[list[Step]] = [
@@ -93,6 +95,15 @@ MIGRATIONS: list[list[Step]] = [
     # 6: web page of the station
     [
         'ALTER TABLE "station" ADD COLUMN "url" VARCHAR(255)',
+    ],
+    # 7: plays which are copies of a broadcast shared by several stations
+    [
+        'ALTER TABLE "trackplayed" ADD COLUMN "simulcast" INTEGER NOT NULL DEFAULT 0',
+        simulcast.mark_all,
+        'DROP INDEX "trackplayed_start"',
+        'DROP INDEX "trackplayed_track_id"',
+        'CREATE INDEX "trackplayed_start_simulcast" ON "trackplayed" ("start", "simulcast")',
+        'CREATE INDEX "trackplayed_track_id_simulcast" ON "trackplayed" ("track_id", "simulcast")',
     ],
 ]
 
