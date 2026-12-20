@@ -16,7 +16,8 @@ const DATE_SX = { flex: '1 1 0', minWidth: 0, maxWidth: 190 }
 
 interface Props {
   filter: PageFilter;
-  firstYear?: number;  // of the first play, for the choice of years
+  firstYear?: number;  // of the first play, for the choice of years; of the first one in the database by default
+  stations?: boolean;  // with the choice of the stations, not on the page of one
 }
 
 /** The years to choose, the newest first; also a chosen one from a link, which may be before the first play */
@@ -29,10 +30,10 @@ function yearsOf(firstYear: number | undefined, choice: PeriodChoice) {
   return years
 }
 
-/** The period and the stations of the whole page of a track or interpret */
-export default function PageFilterBar({ filter, firstYear }: Props) {
+/** The period and the stations of the whole page */
+export default function PageFilterBar({ filter, firstYear, stations = true }: Props) {
   const { t } = useTranslation()
-  const years = yearsOf(firstYear, filter.choice)
+  const years = yearsOf(firstYear ?? (filter.earliest ? dayjs(filter.earliest).year() : undefined), filter.choice)
   const today = dayjs().format(DAY_FORMAT)
   const earliest = filter.earliest  // no day can be chosen before the oldest play in the database
 
@@ -58,7 +59,7 @@ export default function PageFilterBar({ filter, firstYear }: Props) {
             onChange={day => filter.setDates(filter.from, day)} size="small" sx={DATE_SX} />
         </Box>
       )}
-      <StationSelect value={filter.station} onChange={filter.setStation} size="small" />
+      {stations && <StationSelect value={filter.station} onChange={filter.setStation} size="small" />}
       <Typography variant="body2" color="text.secondary">{t('filter.showing', { period: filter.text })}</Typography>
     </Paper>
   )

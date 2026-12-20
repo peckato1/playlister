@@ -53,10 +53,10 @@ const en = {
   },
 
   periods: {
-    week: { label: '7 days', text: 'in the last 7 days' },
-    month: { label: '30 days', text: 'in the last 30 days' },
-    year: { label: 'Year', text: 'in the last year' },
-    all: { label: 'All time', text: 'of all time' },
+    week: { text: 'in the last 7 days' },
+    month: { text: 'in the last 30 days' },
+    year: { text: 'in the last year' },
+    all: { text: 'of all time' },
   },
 
   filter: {
@@ -140,7 +140,6 @@ const en = {
 
   charts: {
     title: 'Charts',
-    meta: 'Most played {{period}} · {{stations}}',
     tracks: 'Tracks',
     track: 'Track',
     interprets: 'Interprets',
@@ -156,7 +155,7 @@ const en = {
       week: 'The biggest rise against the 7 days before',
       month: 'The biggest rise against the 30 days before',
       year: 'The biggest rise against the year before',
-      all: '',
+      other: 'The biggest rise against as long a period before',
     },
     rise: 'Rise',
     new: 'new',
@@ -179,7 +178,6 @@ const en = {
     today: 'Today’s playlist',
     playlistOf: 'Playlist of {{day}}',
     noTracks: 'No tracks were recorded on this day.',
-    mostPlayedIn: 'Most played {{period}}',
     whenMusic: 'When it plays music',
   },
 
@@ -197,7 +195,7 @@ const en = {
   },
 
   profile: {
-    plays: 'Plays {{period}}',
+    plays: 'Plays',  // of the period in the bar above
     tracks: 'Different tracks',
     average: 'Plays of a track on average',
     averageCaption: 'the fewer, the more varied',

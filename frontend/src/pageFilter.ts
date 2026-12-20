@@ -15,15 +15,16 @@ export type PeriodChoice = Period | `Y${number}` | 'custom'
 export const ROLLING: Period[] = ['all', 'week', 'month', 'year']
 
 /**
- * What a track or interpret page shows, kept in the URL: a rolling period (`period`, like on the charts) or days
- * from and to, both included (`from`, `to`), and a station or a category (`station`). Days are in the browser's time.
+ * What a page shows, kept in the URL: a rolling period (`period`) or days from and to, both included (`from`, `to`),
+ * and a station or a category (`station`). Days are in the browser's time. Without a period in the URL it is the
+ * page's default one: all time of a track or interpret, the last 30 days of the charts.
  */
-export function usePageFilter() {
+export function usePageFilter(defaultPeriod: Period = 'all') {
   const [searchParams, setSearchParams] = useSearchParams()
   const from = valid(searchParams.get('from'))
   const to = valid(searchParams.get('to'))
   const periodParam = searchParams.get('period')
-  const period: Period = periodParam && periodParam in PERIODS ? periodParam as Period : 'all'
+  const period: Period = periodParam && periodParam in PERIODS ? periodParam as Period : defaultPeriod
   const station = parseStationChoice(searchParams.get('station'))
   const dated = from !== null || to !== null
   // the day of the first play in the database: the earliest one to choose, and where a period without a start begins
@@ -67,7 +68,7 @@ export function usePageFilter() {
       } else if (value.startsWith('Y')) {
         update({ period: null, from: `${value.slice(1)}-01-01`, to: `${value.slice(1)}-12-31` })
       } else {
-        update({ period: value === 'all' ? null : value, from: null, to: null })
+        update({ period: value === defaultPeriod ? null : value, from: null, to: null })
       }
     },
     setDates: (newFrom: string | null, newTo: string | null) => update({ period: null, from: newFrom, to: newTo }, true),

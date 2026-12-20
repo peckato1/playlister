@@ -9,8 +9,6 @@ import TableCell from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
-import ToggleButton from '@mui/material/ToggleButton';
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import Link from './Link';
 import Loading from './Loading';
@@ -21,21 +19,11 @@ import i18n from '../i18n';
 import { formatNumber } from '../i18n/format';
 import { InterpretPlays, Paginated, TrackPlays, TrendingTrack } from '../model';
 import { interpretPath } from '../paths';
-import { Period, PERIODS, periodLabel, periodText, sinceOf } from '../period';
+import { PageFilter } from '../pageFilter';
 import { StationChoice, onStations, stationParams } from '../stations';
 
 const LIMIT = 50
 const SHORT = 10  // rows shown until the table is expanded
-
-export function PeriodToggle({ value, onChange }: { value: Period, onChange: (period: Period) => void }) {
-  const { t } = useTranslation()
-  return (
-    <ToggleButtonGroup value={value} exclusive aria-label={t('filter.period')} onChange={(_, v) => v && onChange(v)}
-      sx={{ bgcolor: 'background.paper' }}>
-      {(Object.keys(PERIODS) as Period[]).map(key => <ToggleButton key={key} value={key}>{periodLabel(key)}</ToggleButton>)}
-    </ToggleButtonGroup>
-  )
-}
 
 interface Row {
   key: number;
@@ -99,10 +87,13 @@ function TopTable({ id, title, column, subtitle, extraColumn, empty = i18n.t('ch
   )
 }
 
-/** The most played tracks and interprets in the period, of all stations, a category or one */
-export default function TopLists({ period, station = '' }: { period: Period, station?: StationChoice }) {
+/** The most played tracks and interprets in the period of the filter, of its stations unless of the given ones */
+export default function TopLists({ filter, station = filter.station }: { filter: PageFilter, station?: StationChoice }) {
   const { t } = useTranslation()
-  const params = useMemo(() => ({ limit: LIMIT, since: sinceOf(period), ...stationParams(station) }), [period, station])
+  const { since, until } = filter.params
+  const params = useMemo(() => ({ limit: LIMIT, since, until, ...stationParams(station) }), [since, until, station])
+  // the rolling periods have a text of their own, the others are compared with as long a period before them
+  const trendingSubtitle = filter.choice === 'week' || filter.choice === 'month' || filter.choice === 'year' ? filter.choice : 'other'
 
   const tracks = useApi<TrackPlays[]>('/stats/top-tracks', params, { keepPrevious: true })
   const interprets = useApi<InterpretPlays[]>('/stats/top-interprets', params, { keepPrevious: true })
@@ -142,7 +133,7 @@ export default function TopLists({ period, station = '' }: { period: Period, sta
           column={t('charts.track')}
           subtitle={newTotal !== undefined && t('charts.newSubtitle', {
             tracks: t('count.tracks', { count: newTotal }),
-            where: [onStations(station), periodText(period)].filter(Boolean).join(' '),
+            where: [onStations(station), filter.text].filter(Boolean).join(' '),
           })}
           empty={t('charts.noNew')}
           isLoading={newTracks.isLoading}
@@ -153,7 +144,7 @@ export default function TopLists({ period, station = '' }: { period: Period, sta
         <TopTable
           title={t('charts.trending')}
           column={t('charts.track')}
-          subtitle={t(`charts.trendingSubtitle.${period}`)}
+          subtitle={t(`charts.trendingSubtitle.${trendingSubtitle}`)}
           extraColumn={t('charts.rise')}
           empty={t('charts.noTrending')}
           isLoading={trending.isLoading}

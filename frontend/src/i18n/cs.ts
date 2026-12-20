@@ -68,10 +68,10 @@ const cs: Translation = {
   },
 
   periods: {
-    week: { label: '7 dní', text: 'za posledních 7 dní' },
-    month: { label: '30 dní', text: 'za posledních 30 dní' },
-    year: { label: 'Rok', text: 'za poslední rok' },
-    all: { label: 'Celkem', text: 'za celou dobu' },
+    week: { text: 'za posledních 7 dní' },
+    month: { text: 'za posledních 30 dní' },
+    year: { text: 'za poslední rok' },
+    all: { text: 'za celou dobu' },
   },
 
   filter: {
@@ -155,7 +155,6 @@ const cs: Translation = {
 
   charts: {
     title: 'Žebříčky',
-    meta: 'Nejhranější {{period}} · {{stations}}',
     tracks: 'Skladby',
     track: 'Skladba',
     interprets: 'Interpreti',
@@ -171,7 +170,7 @@ const cs: Translation = {
       week: 'Největší nárůst oproti předchozím 7 dnům',
       month: 'Největší nárůst oproti předchozím 30 dnům',
       year: 'Největší nárůst oproti předchozímu roku',
-      all: '',
+      other: 'Největší nárůst oproti stejně dlouhému období předtím',
     },
     rise: 'Nárůst',
     new: 'nová',
@@ -194,7 +193,6 @@ const cs: Translation = {
     today: 'Dnešní playlist',
     playlistOf: 'Playlist ze dne {{day}}',
     noTracks: 'Tento den se nezaznamenaly žádné skladby.',
-    mostPlayedIn: 'Nejhranější {{period}}',
     whenMusic: 'Kdy hraje hudba',
   },
 
@@ -212,7 +210,7 @@ const cs: Translation = {
   },
 
   profile: {
-    plays: 'Přehrání {{period}}',
+    plays: 'Přehrání',  // of the period in the bar above
     tracks: 'Různých skladeb',
     average: 'Průměrně přehrání na skladbu',
     averageCaption: 'čím méně, tím pestřejší',

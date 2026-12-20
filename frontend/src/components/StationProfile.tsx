@@ -3,14 +3,14 @@ import StatTiles from './StatTiles';
 import { useApi } from '../hooks/useApi';
 import { PlaysSummary, TrackPlays } from '../model';
 import { formatNumber } from '../i18n/format';
-import { Period, periodText, sinceOf } from '../period';
+import { PageFilter } from '../pageFilter';
 
 const TOP = 10
 
-/** How much a station plays and how varied it is, in the period */
-export default function StationProfile({ station, period }: { station: number, period: Period }) {
+/** How much a station plays and how varied it is, in the period of the filter */
+export default function StationProfile({ station, filter }: { station: number, filter: PageFilter }) {
   const { t } = useTranslation()
-  const params = { since: sinceOf(period), station }
+  const params = { since: filter.params.since, until: filter.params.until, station }
   const summary = useApi<PlaysSummary>('/stats/summary', params, { keepPrevious: true })
   const top = useApi<TrackPlays[]>('/stats/top-tracks', { ...params, limit: TOP }, { keepPrevious: true })
 
@@ -19,7 +19,7 @@ export default function StationProfile({ station, period }: { station: number, p
 
   return (
     <StatTiles tiles={[
-      { key: 'plays', label: t('profile.plays', { period: periodText(period) }), value: s?.plays },
+      { key: 'plays', label: t('profile.plays'), value: s?.plays },
       { key: 'tracks', label: t('profile.tracks'), value: s?.tracks },
       {
         key: 'average',

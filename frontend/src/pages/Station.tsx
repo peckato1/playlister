@@ -14,8 +14,8 @@ import Loading from '../components/Loading';
 import OnAirBadge from '../components/OnAirBadge';
 import StationProfile from '../components/StationProfile';
 import TimeJump from '../components/TimeJump';
-import TopLists, { PeriodToggle } from '../components/TopLists';
-import { periodText, sinceOf, usePeriod } from '../period';
+import PageFilterBar from '../components/PageFilterBar';
+import TopLists from '../components/TopLists';
 import TrackName from '../components/TrackName';
 import Page from '../components/layout/Page';
 import PageHeader from '../components/layout/PageHeader';
@@ -23,6 +23,7 @@ import Section from '../components/layout/Section';
 import { useApi } from '../hooks/useApi';
 import { formatDate } from '../i18n/format';
 import { Paginated, Station, StationNow, TrackPlayed } from '../model';
+import { usePageFilter } from '../pageFilter';
 import { stationPath, useCanonicalPath } from '../paths';
 import { DAY_FORMAT, formatTime, parseTime } from '../time';
 
@@ -230,20 +231,17 @@ function ViewSwitch({ path, view }: { path: string, view: 'playlist' | 'top' }) 
 
 function MostPlayed({ stationId }: { stationId: string }) {
   const { t } = useTranslation()
-  const [period, setPeriod] = usePeriod()
+  const filter = usePageFilter('month')
   return (
     <>
-      <Paper sx={{ p: 2, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '16px 24px' }}>
-        <PeriodToggle value={period} onChange={setPeriod} />
-        <Typography variant="body2" color="text.secondary">{t('station.mostPlayedIn', { period: periodText(period) })}</Typography>
-      </Paper>
-      <StationProfile station={Number(stationId)} period={period} />
-      <TopLists period={period} station={Number(stationId)} />
+      <PageFilterBar filter={filter} stations={false} />
+      <StationProfile station={Number(stationId)} filter={filter} />
+      <TopLists filter={filter} station={Number(stationId)} />
       <HourGrid
         resource={`/stations/${stationId}/plays-by-hour`}
-        params={{ since: sinceOf(period) }}
+        params={{ since: filter.params.since, until: filter.params.until }}
         title={t('station.whenMusic')}
-        subtitle={t('hours.subtitle', { period: periodText(period) })}
+        subtitle={t('hours.subtitle', { period: filter.text })}
       />
     </>
   )
