@@ -80,7 +80,6 @@ const en = {
     onDay: 'on {{day}}',
     inMonth: 'in {{month}}',
     fromTo: 'from {{from}} to {{to}}',
-    since: 'since {{from}}',
     until: 'until {{to}}',
   },
 

@@ -8,8 +8,6 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import DateField from './DateField';
 import StationSelect from './StationSelect';
-import { useApi } from '../hooks/useApi';
-import { PlaysSpan } from '../model';
 import { PageFilter, PeriodChoice, ROLLING } from '../pageFilter';
 import { DAY_FORMAT } from '../time';
 
@@ -36,14 +34,12 @@ export default function PageFilterBar({ filter, firstYear }: Props) {
   const { t } = useTranslation()
   const years = yearsOf(firstYear, filter.choice)
   const today = dayjs().format(DAY_FORMAT)
-  // no day can be chosen before the oldest play in the database
-  const span = useApi<PlaysSpan>('/stats/span')
-  const earliest = span.data?.first_played ? dayjs(span.data.first_played).format(DAY_FORMAT) : undefined
+  const earliest = filter.earliest  // no day can be chosen before the oldest play in the database
 
   return (
     <Paper sx={{ p: 2, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
       <TextField select size="small" label={t('filter.period')} value={filter.choice} sx={{ minWidth: 170 }}
-        onChange={e => filter.setChoice(e.target.value as PeriodChoice, earliest)}>
+        onChange={e => filter.setChoice(e.target.value as PeriodChoice)}>
         {ROLLING.map(period => <MenuItem key={period} value={period}>{t(`filter.rolling.${period}`)}</MenuItem>)}
         <ListSubheader>{t('filter.years')}</ListSubheader>
         {years.map(year => <MenuItem key={year} value={`Y${year}`}>{year}</MenuItem>)}

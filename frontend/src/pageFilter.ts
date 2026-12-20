@@ -1,7 +1,9 @@
 import { useSearchParams } from 'react-router';
 import dayjs from 'dayjs';
+import { useApi } from './hooks/useApi';
 import i18n from './i18n';
 import { formatDate } from './i18n/format';
+import { PlaysSpan } from './model';
 import { PERIODS, Period, periodText, sinceOf } from './period';
 import { StationChoice, parseStationChoice, stationParams } from './stations';
 import { DAY_FORMAT } from './time';
@@ -24,6 +26,9 @@ export function usePageFilter() {
   const period: Period = periodParam && periodParam in PERIODS ? periodParam as Period : 'all'
   const station = parseStationChoice(searchParams.get('station'))
   const dated = from !== null || to !== null
+  // the day of the first play in the database: the earliest one to choose, and where a period without a start begins
+  const span = useApi<PlaysSpan>('/stats/span')
+  const earliest = span.data?.first_played ? dayjs(span.data.first_played).format(DAY_FORMAT) : undefined
 
   // the range of time, undefined ends for open ones
   const since = dated ? (from ? dayjs(from).startOf('day') : undefined) : (sinceOf(period) ? dayjs(sinceOf(period)) : undefined)
@@ -41,19 +46,18 @@ export function usePageFilter() {
   }, { replace })
 
   return {
-    from, to, station, choice, since, until,
+    from, to, station, choice, since, until, earliest,
     /** For the API */
     params: { since: since?.toISOString(), until: until?.toISOString(), ...stationParams(station) },
     /** Whether all plays are shown */
     isAll: !since && !until && station === '',
     /** E.g. 'in 2025', 'on Wed 16 Dec 2026', 'of all time' */
-    text: describe(choice, from, to, period),
+    text: describe(choice, from, to, period, earliest),
     /** Whether some of the days, YYYY-MM-DD, from and to, both included, are in the period, e.g. to fade the others */
     inPeriod: (first: string, last = first) =>
       (!since || dayjs(last).add(1, 'day').isAfter(since)) && (!until || dayjs(first).isBefore(until)),
 
-    /** The earliest day is of the first play in the database, for the start of the dates */
-    setChoice(value: PeriodChoice, earliest?: string) {
+    setChoice(value: PeriodChoice) {
       if (value === 'custom') {
         // a start for the dates: the last 30 days, at most since the earliest day
         const today = dayjs().format(DAY_FORMAT)
@@ -81,15 +85,18 @@ function valid(day: string | null) {
   return day && /^\d{4}-\d{2}-\d{2}$/.test(day) && dayjs(day).isValid() ? day : null
 }
 
-function describe(choice: PeriodChoice, from: string | null, to: string | null, period: Period) {
+function describe(choice: PeriodChoice, chosenFrom: string | null, chosenTo: string | null, period: Period, earliest?: string) {
   const t = i18n.t
   if (choice.startsWith('Y')) return t('filter.inYear', { year: choice.slice(1) })
   if (choice !== 'custom') return periodText(period)
+  // an open end as the day it stands for, the first one with a play or today; the start once it is known
+  const from = chosenFrom ?? earliest ?? null
+  const to = chosenTo ?? dayjs().format(DAY_FORMAT)
   const day = (value: string) => formatDate(value, 'day')
   if (from && from === to) return t('filter.onDay', { day: formatDate(from, 'weekdayDay') })
-  if (from && to && from.endsWith('-01') && dayjs(from).endOf('month').format(DAY_FORMAT) === to) {
+  if (from && from.endsWith('-01') && dayjs(from).endOf('month').format(DAY_FORMAT) === to) {
     return t('filter.inMonth', { month: formatDate(from, 'month') })
   }
-  if (from && to) return t('filter.fromTo', { from: day(from), to: day(to) })
-  return from ? t('filter.since', { from: day(from) }) : t('filter.until', { to: day(to!) })
+  if (from) return t('filter.fromTo', { from: day(from), to: day(to) })
+  return t('filter.until', { to: day(to) })  // until the first play is known
 }

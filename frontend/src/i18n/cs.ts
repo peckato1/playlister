@@ -95,7 +95,6 @@ const cs: Translation = {
     // the month in the nominative, which is also the accusative of all of them: 'za prosinec 2026'
     inMonth: 'za {{month}}',
     fromTo: 'od {{from}} do {{to}}',
-    since: 'od {{from}}',
     until: 'do {{to}}',
   },
 
