@@ -1,9 +1,9 @@
 import Box from '@mui/material/Box';
-import Link from '@mui/material/Link';
 import Typography from '@mui/material/Typography';
 import { SiApplemusic, SiSpotify, SiYoutube } from 'react-icons/si';
 import { FaDeezer } from 'react-icons/fa';
 import { IconType } from 'react-icons';
+import ExternalLinkChip from './ExternalLinkChip';
 
 interface Service {
   name: string;
@@ -26,21 +26,7 @@ export default function MusicServiceLinks({ interpret, track }: { interpret: str
     <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
       <Typography variant="body2" color="text.secondary" sx={{ fontSize: 13 }}>Listen on</Typography>
       {SERVICES.map(({ name, href, icon: Icon }) => (
-        <Link
-          key={name}
-          href={href.replace('{query}', query)}
-          target="_blank"
-          rel="noopener noreferrer"
-          underline="none"
-          color="inherit"
-          sx={{
-            display: 'inline-flex', alignItems: 'center', gap: 0.75, minHeight: 36, px: 1.5,
-            border: 1, borderColor: 'var(--mui-palette-divider)', borderRadius: 999, bgcolor: 'background.paper',
-            fontSize: 13, fontWeight: 500, '&:hover': { borderColor: 'primary.main', color: 'primary.main' },
-          }}
-        >
-          <Icon aria-hidden /> {name} <span aria-hidden>↗</span>
-        </Link>
+        <ExternalLinkChip key={name} href={href.replace('{query}', query)} icon={<Icon aria-hidden />}>{name}</ExternalLinkChip>
       ))}
     </Box>
   )

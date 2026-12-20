@@ -4,6 +4,7 @@ export interface Station {
   loader_interval: string | null;
   active: boolean;
   category: 'national' | 'regional' | string;
+  url: string | null;  // web page of the station
 }
 
 export interface Interpret {

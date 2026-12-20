@@ -5,7 +5,9 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
+import RadioOutlined from '@mui/icons-material/RadioOutlined';
 import DayPicker from '../components/DayPicker';
+import ExternalLinkChip from '../components/ExternalLinkChip';
 import HourGrid from '../components/HourGrid';
 import Loading from '../components/Loading';
 import OnAirBadge from '../components/OnAirBadge';
@@ -250,7 +252,14 @@ export default function StationPage({ view }: { view: 'playlist' | 'top' }) {
         kind="Station"
         title={station.data?.name ?? ' '}
         meta={now.data && <NowLine now={now.data} />}
-        actions={<ViewSwitch stationId={stationId!} view={view} />}
+        actions={<>
+          {station.data?.url && (
+            <ExternalLinkChip href={station.data.url} icon={<RadioOutlined aria-hidden sx={{ fontSize: 16 }} />}>
+              {new URL(station.data.url).host}
+            </ExternalLinkChip>
+          )}
+          <ViewSwitch stationId={stationId!} view={view} />
+        </>}
       />
       {view === 'playlist' ? <Playlist stationId={stationId!} now={now.data} /> : <MostPlayed stationId={stationId!} />}
     </Page>
