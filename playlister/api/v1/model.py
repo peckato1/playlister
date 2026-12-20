@@ -84,6 +84,7 @@ class PlaysSummary(pydantic.BaseModel):
     first_played: datetime.datetime | None
     first_station: Station | None  # of the first play
     last_played: datetime.datetime | None
+    last_station: Station | None  # of the last play
 
 
 class MonthPlays(pydantic.BaseModel):
