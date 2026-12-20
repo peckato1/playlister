@@ -6,6 +6,7 @@ import Link from './Link';
 import OnAirBadge from './OnAirBadge';
 import { formatDate } from '../i18n/format';
 import { StationNow } from '../model';
+import { interpretPath, stationPath, trackPath } from '../paths';
 
 /** What a station is playing now */
 export default function StationCard({ now }: { now: StationNow }) {
@@ -16,7 +17,7 @@ export default function StationCard({ now }: { now: StationNow }) {
     <Paper component="article" sx={{ p: 2, minHeight: 150, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
       <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
         <Typography variant="h3" component="h3" sx={{ fontSize: 14 }}>
-          <Link to={`/stations/${now.station.id}`}>{now.station.name}</Link>
+          <Link to={stationPath(now.station)}>{now.station.name}</Link>
         </Typography>
         <OnAirBadge status={now.status} since={since} />
       </Box>
@@ -24,10 +25,10 @@ export default function StationCard({ now }: { now: StationNow }) {
       {now.status === 'music' && now.track_name ? (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
           <Typography variant="subtitle1" component="p" sx={{ overflowWrap: 'anywhere' }}>
-            {now.track ? <Link to={`/tracks/${now.track.id}`}>{now.track_name}</Link> : now.track_name}
+            {now.track ? <Link to={trackPath(now.track)}>{now.track_name}</Link> : now.track_name}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            {now.interpret ? <Link to={`/interprets/${now.interpret.id}`}>{now.interpret_name}</Link> : now.interpret_name}
+            {now.interpret ? <Link to={interpretPath(now.interpret)}>{now.interpret_name}</Link> : now.interpret_name}
           </Typography>
         </Box>
       ) : (
@@ -36,7 +37,7 @@ export default function StationCard({ now }: { now: StationNow }) {
         </Typography>
       )}
 
-      <Link to={`/stations/${now.station.id}`} color="primary" variant="body2" sx={{ mt: 'auto', fontWeight: 500, fontSize: 13 }}>
+      <Link to={stationPath(now.station)} color="primary" variant="body2" sx={{ mt: 'auto', fontWeight: 500, fontSize: 13 }}>
         {t('stationCard.playlist')}
       </Link>
     </Paper>

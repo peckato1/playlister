@@ -8,6 +8,7 @@ import TextField from '@mui/material/TextField';
 import SearchIcon from '@mui/icons-material/Search';
 import { useApi } from '../../hooks/useApi';
 import { SearchResult } from '../../model';
+import { interpretPath, trackPath } from '../../paths';
 
 type Option =
   { kind: 'interprets', id: number, name: string, interpret?: undefined, plays: number } |
@@ -65,7 +66,7 @@ export default function Search() {
         if (!option) return
         setInput('')
         inputRef.current?.blur()
-        navigate(option.kind === 'interprets' ? `/interprets/${option.id}` : `/tracks/${option.id}`)
+        navigate(option.kind === 'interprets' ? interpretPath(option) : trackPath({ id: option.id, name: option.name, interpret: { name: option.interpret } }))
       }}
       open={open && input.trim() !== ''}
       onOpen={() => setOpen(true)}

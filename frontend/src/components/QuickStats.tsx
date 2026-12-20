@@ -5,6 +5,7 @@ import StatTiles from './StatTiles';
 import { useApi } from '../hooks/useApi';
 import { formatNumber } from '../i18n/format';
 import { InterpretPlays, Paginated, PlaysSummary, TrackPlays } from '../model';
+import { interpretPath, trackPath } from '../paths';
 
 /** Headline numbers of all stations: the last 24 hours, the most played and the new tracks of the last 7 days */
 export default function QuickStats() {
@@ -31,16 +32,16 @@ export default function QuickStats() {
         key: 'topTrack',
         label: t('quickStats.topTrack'),
         small: true,
-        value: track.data && (topTrack ? <Link to={`/tracks/${topTrack.track.id}`}>{topTrack.track.name}</Link> : '–'),
+        value: track.data && (topTrack ? <Link to={trackPath(topTrack.track)}>{topTrack.track.name}</Link> : '–'),
         caption: topTrack && <>
-          <Link to={`/interprets/${topTrack.track.interpret.id}`}>{topTrack.track.interpret.name}</Link> · {plays(topTrack.plays)}
+          <Link to={interpretPath(topTrack.track.interpret)}>{topTrack.track.interpret.name}</Link> · {plays(topTrack.plays)}
         </>,
       },
       {
         key: 'topInterpret',
         label: t('quickStats.topInterpret'),
         small: true,
-        value: interpret.data && (topInterpret ? <Link to={`/interprets/${topInterpret.interpret.id}`}>{topInterpret.interpret.name}</Link> : '–'),
+        value: interpret.data && (topInterpret ? <Link to={interpretPath(topInterpret.interpret)}>{topInterpret.interpret.name}</Link> : '–'),
         caption: topInterpret && <>{plays(topInterpret.plays)} · <Link to="/charts?period=week">{t('quickStats.allCharts')}</Link></>,
       },
       {
@@ -48,7 +49,7 @@ export default function QuickStats() {
         label: t('quickStats.newTracks'),
         value: newTracks.data && <Link to="/charts?period=week#new-tracks">{formatNumber(newTracks.data.pagination.total)}</Link>,
         caption: topNew && <>
-          {t('quickStats.mostPlayed')} <Link to={`/tracks/${topNew.track.id}`}>{topNew.track.name}</Link> · {plays(topNew.plays)}
+          {t('quickStats.mostPlayed')} <Link to={trackPath(topNew.track)}>{topNew.track.name}</Link> · {plays(topNew.plays)}
           {' · '}<Link to="/charts?period=week#new-tracks">{t('quickStats.allOfThem')}</Link>
         </>,
       },

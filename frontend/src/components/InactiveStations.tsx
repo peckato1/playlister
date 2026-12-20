@@ -8,6 +8,7 @@ import Link from './Link';
 import { formatDay } from './summaryTiles';
 import { useApi } from '../hooks/useApi';
 import { Paginated, PlaysSummary, Station } from '../model';
+import { stationPath } from '../paths';
 
 /** The stations no longer fetched, with their history; hidden until shown, so their summaries load only then */
 export default function InactiveStations() {
@@ -42,7 +43,7 @@ function InactiveStationCard({ station }: { station: Station }) {
   return (
     <Paper component="article" sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
       <Typography variant="h3" component="h3" sx={{ fontSize: 14 }}>
-        <Link to={`/stations/${station.id}`}>{station.name}</Link>
+        <Link to={stationPath(station)}>{station.name}</Link>
       </Typography>
       <Typography variant="body2" color="text.secondary">
         {!data ? '…'

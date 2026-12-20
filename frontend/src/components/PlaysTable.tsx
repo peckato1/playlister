@@ -16,6 +16,7 @@ import Section from './layout/Section';
 import { Params, useApi } from '../hooks/useApi';
 import { formatDate } from '../i18n/format';
 import { Paginated, TrackPlayed } from '../model';
+import { stationPath } from '../paths';
 import { DAY_FORMAT } from '../time';
 
 interface Props {
@@ -65,12 +66,12 @@ export default function PlaysTable({ resource, showTrack = false, params = {}, t
                   return (
                     <TableRow key={`${p.start}-${p.station.id}-${p.track.id}`}>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                        <Link to={`/stations/${p.station.id}?day=${start.format(DAY_FORMAT)}&at=${start.format('HH:mm')}`}>
+                        <Link to={`${stationPath(p.station)}?day=${start.format(DAY_FORMAT)}&at=${start.format('HH:mm')}`}>
                           {formatDate(start, 'dayTime')}
                         </Link>
                       </TableCell>
                       {showTrack && <TableCell><TrackName track={p.track} /></TableCell>}
-                      <TableCell><Link to={`/stations/${p.station.id}`}>{p.station.name}</Link></TableCell>
+                      <TableCell><Link to={stationPath(p.station)}>{p.station.name}</Link></TableCell>
                     </TableRow>
                   )
                 })}

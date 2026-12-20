@@ -15,6 +15,7 @@ import Page from '../components/layout/Page';
 import PageHeader from '../components/layout/PageHeader';
 import { useApi } from '../hooks/useApi';
 import { Interpret, PlaysSummary } from '../model';
+import { interpretPath, useCanonicalPath } from '../paths';
 import { usePageFilter } from '../pageFilter';
 
 export default function InterpretPage() {
@@ -25,6 +26,7 @@ export default function InterpretPage() {
   const debut = useApi<PlaysSummary>(`/interprets/${interpretId}/summary`)  // of all the plays
   const summary = useApi<PlaysSummary>(`/interprets/${interpretId}/summary`, filter.params, { keepPrevious: true })
   const all = debut.data
+  useCanonicalPath(interpret.data && String(interpret.data.id) === interpretId ? interpretPath(interpret.data) : undefined)
 
   return (
     <Page>

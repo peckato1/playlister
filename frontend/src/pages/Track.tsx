@@ -15,6 +15,7 @@ import Page from '../components/layout/Page';
 import PageHeader from '../components/layout/PageHeader';
 import { useApi } from '../hooks/useApi';
 import { PlaysSummary, Track } from '../model';
+import { interpretPath, trackPath, useCanonicalPath } from '../paths';
 import { usePageFilter } from '../pageFilter';
 
 export default function TrackPage() {
@@ -25,14 +26,15 @@ export default function TrackPage() {
   const debut = useApi<PlaysSummary>(`/tracks/${trackId}/summary`)  // of all the plays
   const summary = useApi<PlaysSummary>(`/tracks/${trackId}/summary`, filter.params, { keepPrevious: true })
   const interpret = track.data?.interpret
+  useCanonicalPath(track.data && String(track.data.id) === trackId ? trackPath(track.data) : undefined)
 
   return (
     <Page>
       <PageHeader
-        breadcrumbs={interpret && [{ label: interpret.name, to: `/interprets/${interpret.id}` }, { label: track.data!.name }]}
+        breadcrumbs={interpret && [{ label: interpret.name, to: interpretPath(interpret) }, { label: track.data!.name }]}
         kind={t('track.kind')}
         title={track.data?.name ?? ' '}
-        meta={interpret && <>{t('track.by')} <Link to={`/interprets/${interpret.id}`} sx={{ fontWeight: 600, color: 'text.primary' }}>{interpret.name}</Link></>}
+        meta={interpret && <>{t('track.by')} <Link to={interpretPath(interpret)} sx={{ fontWeight: 600, color: 'text.primary' }}>{interpret.name}</Link></>}
         actions={track.data && <MusicServiceLinks interpret={track.data.interpret.name} track={track.data.name} />}
       />
       <PageFilterBar filter={filter} firstYear={debut.data?.first_played ? dayjs(debut.data.first_played).year() : undefined} />

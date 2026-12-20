@@ -1,5 +1,6 @@
 import Box from '@mui/material/Box';
 import Link from './Link';
+import { interpretPath, trackPath } from '../paths';
 
 interface Props {
   track: { id?: number, name: string };
@@ -11,12 +12,12 @@ export default function TrackName({ track, interpret }: Props) {
   return (
     <>
       <Box component="span" sx={{ fontWeight: 600 }}>
-        {track.id !== undefined ? <Link to={`/tracks/${track.id}`}>{track.name}</Link> : track.name}
+        {track.id !== undefined ? <Link to={trackPath({ id: track.id, name: track.name, interpret })}>{track.name}</Link> : track.name}
       </Box>
       {interpret && (
         <Box component="span" sx={{ color: 'text.secondary' }}>
           {' · '}
-          {interpret.id !== undefined ? <Link to={`/interprets/${interpret.id}`}>{interpret.name}</Link> : interpret.name}
+          {interpret.id !== undefined ? <Link to={interpretPath({ id: interpret.id, name: interpret.name })}>{interpret.name}</Link> : interpret.name}
         </Box>
       )}
     </>

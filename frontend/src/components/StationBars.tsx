@@ -10,6 +10,7 @@ import { Params, useApi } from '../hooks/useApi';
 import i18n from '../i18n';
 import { formatNumber } from '../i18n/format';
 import { StationPlays } from '../model';
+import { stationPath } from '../paths';
 
 const SHORT = 6  // stations shown until expanded, with the button about as tall as the hour grid next to it
 
@@ -43,7 +44,7 @@ export default function StationBars({ resource, params = {}, text = i18n.t('peri
               title={t('stationBars.share', {
                 station: d.station.name, plays: t('count.plays', { count: d.plays }), percent: Math.round(d.plays / total * 100),
               })}>
-              <Typography variant="body2" noWrap><Link to={`/stations/${d.station.id}`}>{d.station.name}</Link></Typography>
+              <Typography variant="body2" noWrap><Link to={stationPath(d.station)}>{d.station.name}</Link></Typography>
               <Box sx={{ height: 12 }}>
                 <Box sx={{
                   height: '100%', width: `${d.plays / max * 100}%`, minWidth: 2,

@@ -23,6 +23,7 @@ import Section from '../components/layout/Section';
 import { useApi } from '../hooks/useApi';
 import { formatDate } from '../i18n/format';
 import { Paginated, Station, StationNow, TrackPlayed } from '../model';
+import { stationPath, useCanonicalPath } from '../paths';
 import { DAY_FORMAT, formatTime, parseTime } from '../time';
 
 const GAP_WARNING = 10  // minutes since the track started, after which something else may have been on air
@@ -203,7 +204,7 @@ const VIEWS = [
   { view: 'top', label: 'station.mostPlayed', path: '/top' },
 ] as const
 
-function ViewSwitch({ stationId, view }: { stationId: string, view: 'playlist' | 'top' }) {
+function ViewSwitch({ path, view }: { path: string, view: 'playlist' | 'top' }) {
   const { t } = useTranslation()
   return (
     <Box component="nav" aria-label={t('station.views')} sx={{ display: 'flex', gap: 0.5, bgcolor: '#EBEBE6', p: 0.5, borderRadius: 2.5 }}>
@@ -211,7 +212,7 @@ function ViewSwitch({ stationId, view }: { stationId: string, view: 'playlist' |
         <Button
           key={v.view}
           component={RouterLink}
-          to={`/stations/${stationId}${v.path}`}
+          to={`${path}${v.path}`}
           aria-current={v.view === view ? 'page' : undefined}
           sx={{
             minHeight: 36, px: 1.75, borderRadius: 2,
@@ -253,6 +254,8 @@ export default function StationPage({ view }: { view: 'playlist' | 'top' }) {
   const { stationId } = useParams()
   const station = useApi<Station>(`/stations/${stationId}`)
   const now = useApi<StationNow>(`/stations/${stationId}/now`, {}, { refetchInterval: 15_000, enabled: station.data?.active })
+  const path = station.data && String(station.data.id) === stationId ? stationPath(station.data) : undefined
+  useCanonicalPath(path && `${path}${VIEWS.find(v => v.view === view)!.path}`)
 
   return (
     <Page>
@@ -267,7 +270,7 @@ export default function StationPage({ view }: { view: 'playlist' | 'top' }) {
               {new URL(station.data.url).host}
             </ExternalLinkChip>
           )}
-          <ViewSwitch stationId={stationId!} view={view} />
+          <ViewSwitch path={path ?? `/stations/${stationId}`} view={view} />
         </>}
       />
       {view === 'playlist' ? <Playlist stationId={stationId!} now={now.data} /> : <MostPlayed stationId={stationId!} />}

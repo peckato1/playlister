@@ -20,6 +20,7 @@ import { useApi } from '../hooks/useApi';
 import i18n from '../i18n';
 import { formatNumber } from '../i18n/format';
 import { InterpretPlays, Paginated, TrackPlays, TrendingTrack } from '../model';
+import { interpretPath } from '../paths';
 import { Period, PERIODS, periodLabel, periodText, sinceOf } from '../period';
 import { StationChoice, onStations, stationParams } from '../stations';
 
@@ -131,7 +132,7 @@ export default function TopLists({ period, station = '' }: { period: Period, sta
         isLoading={interprets.isLoading}
         rows={interprets.data?.map(e => ({
           key: e.interpret.id, plays: e.plays,
-          name: <Box component="span" sx={{ fontWeight: 600 }}><Link to={`/interprets/${e.interpret.id}`}>{e.interpret.name}</Link></Box>,
+          name: <Box component="span" sx={{ fontWeight: 600 }}><Link to={interpretPath(e.interpret)}>{e.interpret.name}</Link></Box>,
         }))}
       />
       {params.since !== undefined && (

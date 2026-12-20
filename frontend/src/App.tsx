@@ -19,9 +19,12 @@ function App() {
       <Container component="main" maxWidth="lg" sx={{ pt: 3, pb: 8 }}>
         <Routes>
           <Route path="/" element={<NowPlaying />} />
+          {/* the slug of the name after the id, see paths.ts; also without it, as the former links */}
           <Route path="/stations/:stationId" element={<Station view="playlist" />} />
           <Route path="/stations/:stationId/top" element={<Station view="top" />} />
-          {/* also the former tabs, e.g. /tracks/1/stats */}
+          <Route path="/stations/:stationId/:slug" element={<Station view="playlist" />} />
+          <Route path="/stations/:stationId/:slug/top" element={<Station view="top" />} />
+          {/* also the slug of the name, and the former tabs, e.g. /tracks/1/stats */}
           <Route path="/interprets/:interpretId/*" element={<Interpret />} />
           <Route path="/tracks/:trackId/*" element={<Track />} />
           <Route path="/charts" element={<Charts />} />

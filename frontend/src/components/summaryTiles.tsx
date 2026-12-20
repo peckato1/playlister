@@ -2,6 +2,7 @@ import i18n from '../i18n';
 import { formatDate } from '../i18n/format';
 import Link from './Link';
 import { PlaysSummary } from '../model';
+import { stationPath } from '../paths';
 
 export function formatDay(time: string | null | undefined) {
   return time ? formatDate(time, 'day') : '–'
@@ -10,7 +11,7 @@ export function formatDay(time: string | null | undefined) {
 /** 'on' the station of the first play, linked */
 function onStation(summary: PlaysSummary) {
   const station = summary.first_station
-  return station && <>{i18n.t('summary.on')} <Link to={`/stations/${station.id}`}>{station.name}</Link></>
+  return station && <>{i18n.t('summary.on')} <Link to={stationPath(station)}>{station.name}</Link></>
 }
 
 /**
