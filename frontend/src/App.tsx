@@ -21,9 +21,9 @@ function App() {
           <Route path="/" element={<NowPlaying />} />
           {/* the slug of the name after the id, see paths.ts; also without it, as the former links */}
           <Route path="/stations/:stationId" element={<Station view="playlist" />} />
-          <Route path="/stations/:stationId/top" element={<Station view="top" />} />
+          <Route path="/stations/:stationId/charts" element={<Station view="charts" />} />
           <Route path="/stations/:stationId/:slug" element={<Station view="playlist" />} />
-          <Route path="/stations/:stationId/:slug/top" element={<Station view="top" />} />
+          <Route path="/stations/:stationId/:slug/charts" element={<Station view="charts" />} />
           {/* also the slug of the name, and the former tabs, e.g. /tracks/1/stats */}
           <Route path="/interprets/:interpretId/*" element={<Interpret />} />
           <Route path="/tracks/:trackId/*" element={<Track />} />

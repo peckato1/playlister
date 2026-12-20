@@ -202,10 +202,10 @@ function Playlist({ stationId, now }: { stationId: string, now?: StationNow }) {
 
 const VIEWS = [
   { view: 'playlist', label: 'station.playlist', path: '' },
-  { view: 'top', label: 'station.mostPlayed', path: '/top' },
+  { view: 'charts', label: 'station.mostPlayed', path: '/charts' },  // like the charts of all stations
 ] as const
 
-function ViewSwitch({ path, view }: { path: string, view: 'playlist' | 'top' }) {
+function ViewSwitch({ path, view }: { path: string, view: 'playlist' | 'charts' }) {
   const { t } = useTranslation()
   return (
     <Box component="nav" aria-label={t('station.views')} sx={{ display: 'flex', gap: 0.5, bgcolor: '#EBEBE6', p: 0.5, borderRadius: 2.5 }}>
@@ -250,7 +250,7 @@ function MostPlayed({ stationId }: { stationId: string }) {
   )
 }
 
-export default function StationPage({ view }: { view: 'playlist' | 'top' }) {
+export default function StationPage({ view }: { view: 'playlist' | 'charts' }) {
   const { t } = useTranslation()
   const { stationId } = useParams()
   const station = useApi<Station>(`/stations/${stationId}`)
