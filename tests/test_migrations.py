@@ -58,6 +58,12 @@ class TestMigrations(unittest.TestCase):
         self.assertEqual(schema_version(self.db), 2)
         self.assertEqual(self.db.execute_sql('SELECT x, y FROM a').fetchall(), [(1, None)])
 
+    def test_functionStep(self):
+        def fill(db):
+            db.execute_sql('INSERT INTO a (x) VALUES (1)')
+        migrate(self.db, [['CREATE TABLE a (x INTEGER)', fill]])
+        self.assertEqual(self.db.execute_sql('SELECT x FROM a').fetchall(), [(1,)])
+
     def test_failedMigrationRollsBack(self):
         with self.assertRaises(peewee.OperationalError):
             migrate(self.db, [['CREATE TABLE a (x INTEGER)', 'syntax error']])

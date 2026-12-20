@@ -2,16 +2,20 @@
 Database schema migrations.
 
 The schema version is stored in SQLite's user_version. MIGRATIONS[i] brings
-the schema from version i to i + 1. Never change a migration once it has been
-released, append a new one instead, and keep model.py in sync (a test checks
-that the migrated schema matches the models).
+the schema from version i to i + 1, by SQL statements or functions which get
+the database. Never change a migration once it has been released, append a new
+one instead, and keep model.py in sync (a test checks that the migrated schema
+matches the models).
 """
+
+import collections.abc
 
 import peewee
 from loguru import logger
 
+Step = str | collections.abc.Callable[[peewee.SqliteDatabase], None]
 
-MIGRATIONS: list[list[str]] = [
+MIGRATIONS: list[list[Step]] = [
     # 1: initial schema
     [
         'CREATE TABLE "interpret" ("id" INTEGER NOT NULL PRIMARY KEY, "name" VARCHAR(255) NOT NULL, '
@@ -97,7 +101,7 @@ def schema_version(db: peewee.SqliteDatabase) -> int:
     return db.pragma('user_version')
 
 
-def migrate(db: peewee.SqliteDatabase, migrations: list[list[str]] = MIGRATIONS):
+def migrate(db: peewee.SqliteDatabase, migrations: list[list[Step]] = MIGRATIONS):
     # IMMEDIATE takes the write lock before reading the version, so that two
     # processes starting at once cannot both apply the same migration
     with db.atomic('IMMEDIATE'):
@@ -105,8 +109,11 @@ def migrate(db: peewee.SqliteDatabase, migrations: list[list[str]] = MIGRATIONS)
         if version > len(migrations):
             raise RuntimeError(f"Database schema version {version} is newer than this program ({len(migrations)})")
 
-        for i, statements in enumerate(migrations[version:], start=version + 1):
+        for i, steps in enumerate(migrations[version:], start=version + 1):
             logger.info(f"Migrating database schema to version {i}")
-            for sql in statements:
-                db.execute_sql(sql)
+            for step in steps:
+                if callable(step):
+                    step(db)
+                else:
+                    db.execute_sql(step)
             db.pragma('user_version', i)
