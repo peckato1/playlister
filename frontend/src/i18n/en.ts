@@ -265,13 +265,16 @@ const en = {
 
   played: {
     title: 'Played',
-    subtitle: '{{times}} {{period}}, newest first',
-    subtitleAll: '{{times}}, newest first',
+    // counted in the playlists, with the copies of a shared broadcast
+    subtitle: '{{times}} in the playlists of the stations {{period}}, newest first',
+    subtitleAll: '{{times}} in the playlists of the stations, newest first',
     notPlayed: 'Not played {{period}}.',
     notYet: 'Not played yet.',
     when: 'When',
     track: 'Track',
     station: 'Station',
+    simulcast: 'shared broadcast',
+    simulcastHint: 'The same broadcast as on another station a while before. Statistics of several stations count it once.',
   },
 
   interpret: {

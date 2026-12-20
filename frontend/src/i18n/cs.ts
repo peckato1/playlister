@@ -281,13 +281,16 @@ const cs: Translation = {
 
   played: {
     title: 'Přehrání',
-    subtitle: '{{times}} {{period}}, od nejnovějších',
-    subtitleAll: '{{times}}, od nejnovějších',
+    // counted in the playlists, with the copies of a shared broadcast
+    subtitle: '{{times}} v playlistech stanic {{period}}, od nejnovějších',
+    subtitleAll: '{{times}} v playlistech stanic, od nejnovějších',
     notPlayed: 'Nehráno {{period}}.',
     notYet: 'Zatím nehráno.',
     when: 'Kdy',
     track: 'Skladba',
     station: 'Stanice',
+    simulcast: 'společné vysílání',
+    simulcastHint: 'Stejné vysílání jako na jiné stanici o chvíli dříve. Ve statistikách více stanic se počítá jednou.',
   },
 
   interpret: {

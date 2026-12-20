@@ -26,7 +26,10 @@ interface Props {
   text?: string;  // of the period, e.g. 'of all time'
 }
 
-/** The plays, newest first; the time links to the station's playlist at that time */
+/**
+ * The plays, newest first; the time links to the station's playlist at that time. The copies of a broadcast shared by
+ * several stations are dimmed, the statistics of several stations count them once.
+ */
 export default function PlaysTable({ resource, showTrack = false, params = {}, text }: Props) {
   const { t } = useTranslation()
   // back to the first page when the period or stations change
@@ -64,14 +67,22 @@ export default function PlaysTable({ resource, showTrack = false, params = {}, t
                 {played.data?.data.map(p => {
                   const start = dayjs(p.start)
                   return (
-                    <TableRow key={`${p.start}-${p.station.id}-${p.track.id}`}>
+                    <TableRow key={`${p.start}-${p.station.id}-${p.track.id}`} sx={{ opacity: p.simulcast ? 0.6 : 1 }}>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
                         <Link to={`${stationPath(p.station)}?day=${start.format(DAY_FORMAT)}&at=${start.format('HH:mm')}`}>
                           {formatDate(start, 'dayTime')}
                         </Link>
                       </TableCell>
                       {showTrack && <TableCell><TrackName track={p.track} /></TableCell>}
-                      <TableCell><Link to={stationPath(p.station)}>{p.station.name}</Link></TableCell>
+                      <TableCell>
+                        <Link to={stationPath(p.station)}>{p.station.name}</Link>
+                        {p.simulcast && (
+                          <Typography component="span" variant="caption" color="text.secondary" title={t('played.simulcastHint')}
+                            sx={{ ml: 1, whiteSpace: 'nowrap', cursor: 'help' }}>
+                            {t('played.simulcast')}
+                          </Typography>
+                        )}
+                      </TableCell>
                     </TableRow>
                   )
                 })}

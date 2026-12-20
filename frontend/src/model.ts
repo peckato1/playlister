@@ -23,6 +23,7 @@ export interface TrackPlayed {
   synced_at: string;
   station: Station;
   track: Track;
+  simulcast: boolean;  // a copy of the broadcast of another station, which played it a while before
 }
 
 export interface Paginated<T> {
