@@ -13,8 +13,8 @@ import { PlaysSpan } from '../model';
 import { PageFilter, PeriodChoice, ROLLING } from '../pageFilter';
 import { DAY_FORMAT } from '../time';
 
-// shrinking on phones
-const DATE_SX = { flex: '1 1 0', minWidth: 0, maxWidth: 180 }
+// shrinking on phones; with the room of the clear button, which the field keeps also when it is hidden
+const DATE_SX = { flex: '1 1 0', minWidth: 0, maxWidth: 190 }
 
 interface Props {
   filter: PageFilter;
@@ -52,10 +52,13 @@ export default function PageFilterBar({ filter, firstYear }: Props) {
       </TextField>
       {filter.choice === 'custom' && (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, maxWidth: '100%' }}>
-          <DateField label={t('filter.from')} value={filter.from} min={earliest} max={filter.to ?? today}
+          {/* without a day the period is open: since the first play, until today */}
+          <DateField label={t('filter.from')} emptyLabel={t('filter.fromStart')} clearable
+            value={filter.from} min={earliest} max={filter.to ?? today}
             onChange={day => filter.setDates(day, filter.to)} size="small" sx={DATE_SX} />
           <Typography color="text.secondary">–</Typography>
-          <DateField label={t('filter.to')} value={filter.to} min={filter.from ?? earliest} max={today}
+          <DateField label={t('filter.to')} emptyLabel={t('filter.toToday')} clearable
+            value={filter.to} min={filter.from ?? earliest} max={today}
             onChange={day => filter.setDates(filter.from, day)} size="small" sx={DATE_SX} />
         </Box>
       )}

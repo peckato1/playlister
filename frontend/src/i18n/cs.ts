@@ -87,6 +87,8 @@ const cs: Translation = {
     custom: 'Vlastní rozsah…',
     from: 'Od',
     to: 'Do',
+    fromStart: 'Od začátku',
+    toToday: 'Do dneška',
     showing: 'Přehrání {{period}}',
     inYear: 'v roce {{year}}',
     onDay: 'dne {{day}}',

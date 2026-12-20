@@ -72,6 +72,8 @@ const en = {
     custom: 'Custom dates…',
     from: 'From',
     to: 'To',
+    fromStart: 'From the start',
+    toToday: 'To today',
     showing: 'Showing plays {{period}}',
     // texts of periods
     inYear: 'in {{year}}',
