@@ -7,6 +7,8 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import StationSelect from './StationSelect';
+import { useApi } from '../hooks/useApi';
+import { PlaysSpan } from '../model';
 import { PageFilter, PeriodChoice, ROLLING } from '../pageFilter';
 import { DAY_FORMAT } from '../time';
 
@@ -50,11 +52,14 @@ export default function PageFilterBar({ filter, firstYear }: Props) {
   const chosenYear = filter.choice.startsWith('Y') ? Number(filter.choice.slice(1)) : null
   if (chosenYear !== null && !years.includes(chosenYear)) years.push(chosenYear)
   const today = dayjs().format(DAY_FORMAT)
+  // no day can be chosen before the oldest play in the database
+  const span = useApi<PlaysSpan>('/stats/span')
+  const earliest = span.data?.first_played ? dayjs(span.data.first_played).format(DAY_FORMAT) : undefined
 
   return (
     <Paper sx={{ p: 2, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
       <TextField select size="small" label="Period" value={filter.choice} sx={{ minWidth: 170 }}
-        onChange={e => filter.setChoice(e.target.value as PeriodChoice)}>
+        onChange={e => filter.setChoice(e.target.value as PeriodChoice, earliest)}>
         {ROLLING.map(r => <MenuItem key={r.choice} value={r.choice}>{r.label}</MenuItem>)}
         <ListSubheader>Year</ListSubheader>
         {years.map(year => <MenuItem key={year} value={`Y${year}`}>{year}</MenuItem>)}
@@ -63,9 +68,11 @@ export default function PageFilterBar({ filter, firstYear }: Props) {
       </TextField>
       {filter.choice === 'custom' && (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, maxWidth: '100%' }}>
-          <DayPicker label="From" value={filter.from} max={filter.to ?? today} onChange={day => filter.setDates(day, filter.to)} />
+          <DayPicker label="From" value={filter.from} min={earliest} max={filter.to ?? today}
+            onChange={day => filter.setDates(day, filter.to)} />
           <Typography color="text.secondary">–</Typography>
-          <DayPicker label="To" value={filter.to} min={filter.from ?? undefined} max={today} onChange={day => filter.setDates(filter.from, day)} />
+          <DayPicker label="To" value={filter.to} min={filter.from ?? earliest} max={today}
+            onChange={day => filter.setDates(filter.from, day)} />
         </Box>
       )}
       <StationSelect value={filter.station} onChange={filter.setStation} size="small" />

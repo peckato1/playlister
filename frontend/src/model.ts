@@ -69,6 +69,11 @@ export interface PlaysSummary {
   last_played: string | null;
 }
 
+export interface PlaysSpan {
+  first_played: string | null;  // the oldest play in the database
+  last_played: string | null;
+}
+
 export interface StationNow {
   station: Station;
   status: 'music' | 'no_music' | 'unknown';

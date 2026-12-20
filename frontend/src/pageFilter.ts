@@ -55,11 +55,14 @@ export function usePageFilter() {
     /** Whether a day is in a short range, to highlight it */
     isHighlighted: (day: string) => isShort(since, until) && !dayjs(day).isBefore(since) && (!until || dayjs(day).isBefore(until)),
 
-    setChoice(value: PeriodChoice) {
+    /** The earliest day is of the first play in the database, for the start of the dates */
+    setChoice(value: PeriodChoice, earliest?: string) {
       if (value === 'custom') {
-        // a start for the dates: the last 30 days
+        // a start for the dates: the last 30 days, at most since the earliest day
         const today = dayjs().format(DAY_FORMAT)
-        update({ period: null, from: from ?? dayjs().subtract(29, 'day').format(DAY_FORMAT), to: to ?? today })
+        let start = dayjs().subtract(29, 'day').format(DAY_FORMAT)
+        if (earliest && start < earliest) start = earliest
+        update({ period: null, from: from ?? start, to: to ?? today })
       } else if (value.startsWith('Y')) {
         update({ period: null, from: `${value.slice(1)}-01-01`, to: `${value.slice(1)}-12-31` })
       } else {
