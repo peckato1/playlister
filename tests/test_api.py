@@ -281,6 +281,10 @@ class TestApi(unittest.TestCase):
         self.get('/api/v1/tracks/99/summary', 404)
         self.get('/api/v1/interprets/99/summary', 404)
 
+    def test_statsSpan(self):
+        self.assertEqual(self.get('/api/v1/stats/span'), {
+            'first_played': '2025-02-06T12:00:00Z', 'last_played': '2025-02-06T13:00:00Z'})
+
     def test_statsSummary(self):
         self.assertEqual(self.summary('/api/v1/stats/summary', since='2025-02-06T12:05:00Z'), {
             'plays': 2, 'stations': 2, 'tracks': 2,

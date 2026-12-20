@@ -289,6 +289,16 @@ def top_interprets(stats: Stats) -> list[apimodel.InterpretPlays]:
                                    plays=row.plays) for row in query]
 
 
+@router.get("/stats/span")
+def stats_span() -> apimodel.PlaysSpan:
+    """The first and the last play in the database, e.g. the bounds of a date picker; cheap, by the index of the start"""
+    # each in its own query: SQLite reads a MIN or a MAX from the index only when it is alone, both would scan the table
+    first = m.TrackPlayed.select(peewee.fn.MIN(m.TrackPlayed.start)).scalar()
+    last = m.TrackPlayed.select(peewee.fn.MAX(m.TrackPlayed.start)).scalar()
+    # peewee converts MIN and MAX of the field to datetimes
+    return apimodel.PlaysSpan(first_played=first, last_played=last)
+
+
 @router.get("/stats/summary")
 def stats_summary(period: Period) -> apimodel.PlaysSummary:
     """Plays, stations and different tracks in the period, of all stations or the given ones"""

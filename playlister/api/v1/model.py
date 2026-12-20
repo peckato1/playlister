@@ -65,6 +65,11 @@ class DayPlays(pydantic.BaseModel):
     plays: int
 
 
+class PlaysSpan(pydantic.BaseModel):
+    first_played: datetime.datetime | None  # the oldest play in the database, of any station
+    last_played: datetime.datetime | None
+
+
 class HourPlays(pydantic.BaseModel):
     weekday: int  # 0 is Monday
     hour: int  # 0 to 23
