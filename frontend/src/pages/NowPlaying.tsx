@@ -4,6 +4,7 @@ import Box from '@mui/material/Box';
 import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Typography from '@mui/material/Typography';
+import InactiveStations from '../components/InactiveStations';
 import Loading from '../components/Loading';
 import Page from '../components/layout/Page';
 import PageHeader from '../components/layout/PageHeader';
@@ -61,6 +62,9 @@ export default function NowPlaying() {
           </Box>
         )
       })}
+
+      {/* they play nothing */}
+      {!onlyMusic && <InactiveStations />}
     </Page>
   )
 }
