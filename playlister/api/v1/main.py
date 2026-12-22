@@ -357,7 +357,9 @@ def new_tracks(pagination: Pagination, period: Period) -> apimodel.PaginatedResp
     if period.since is None:
         raise fastapi.HTTPException(status_code=400, detail="'since' is required")
     earlier = m.TrackPlayed.alias()
-    played_before = earlier.select(earlier.track).where(earlier.track == m.TrackPlayed.track, earlier.start < period.since)
+    # of the track of the group: in HAVING it is looked up once for each track, not for each of its plays in the
+    # period, of which a year has millions
+    played_before = earlier.select(earlier.track).where(earlier.track == m.Track.id, earlier.start < period.since)
     # the + keeps SQLite from searching the earlier plays of a station by the primary key, which reads all its history
     # for each play of the period, minutes in the production database; the index of the track has the few plays of
     # the track, the station is checked in it
@@ -369,8 +371,8 @@ def new_tracks(pagination: Pagination, period: Period) -> apimodel.PaginatedResp
                                      .select(m.Track, m.Interpret, plays)
                                      .join(m.Track)
                                      .join(m.Interpret)
-                                     .where(~peewee.fn.EXISTS(played_before))
                                      .group_by(m.Track.id)
+                                     .having(~peewee.fn.EXISTS(played_before))
                                      .order_by(plays.desc(), m.Track.name_norm)))
 
 
