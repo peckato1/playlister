@@ -1,5 +1,6 @@
 import { ReactNode } from 'react';
 import Box from '@mui/material/Box';
+import LinearProgress from '@mui/material/LinearProgress';
 import Paper from '@mui/material/Paper';
 import Skeleton from '@mui/material/Skeleton';
 import Typography from '@mui/material/Typography';
@@ -13,17 +14,25 @@ interface Tile {
   caption?: ReactNode;  // below the value
 }
 
-/** A row of headline numbers */
-export default function StatTiles({ tiles }: { tiles: Tile[] }) {
+/**
+ * A row of headline numbers; while updating, e.g. of the former period until the new one comes, dimmed under progress
+ * bars like the sections
+ */
+export default function StatTiles({ tiles, updating = false }: { tiles: Tile[], updating?: boolean }) {
+  const dimmed = { opacity: updating ? 0.45 : 1, transition: 'opacity 150ms' }
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 1.5 }}>
+    <Box aria-busy={updating} sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 1.5 }}>
       {tiles.map(tile => (
-        <Paper key={tile.key ?? tile.label} sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+        <Paper key={tile.key ?? tile.label} sx={{ position: 'relative', p: 2, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+          {updating && <LinearProgress sx={{
+            position: 'absolute', top: 0, left: 0, right: 0, height: 3,
+            borderTopLeftRadius: 'inherit', borderTopRightRadius: 'inherit',
+          }} />}
           <Typography variant="body2" color="text.secondary" sx={{ fontSize: 13 }}>{tile.label}</Typography>
-          <Typography sx={{ fontSize: tile.small ? 20 : 28, lineHeight: '34px', fontWeight: 600 }}>
+          <Typography sx={{ ...dimmed, fontSize: tile.small ? 20 : 28, lineHeight: '34px', fontWeight: 600 }}>
             {tile.value === undefined ? <Skeleton width="60%" /> : typeof tile.value === 'number' ? formatNumber(tile.value) : tile.value}
           </Typography>
-          {tile.caption && <Typography variant="body2" color="text.secondary">{tile.caption}</Typography>}
+          {tile.caption && <Typography variant="body2" color="text.secondary" sx={dimmed}>{tile.caption}</Typography>}
         </Paper>
       ))}
     </Box>

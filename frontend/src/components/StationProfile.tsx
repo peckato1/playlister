@@ -33,6 +33,6 @@ export default function StationProfile({ station, filter }: { station: number, f
         value: s && topPlays !== undefined ? (s.plays ? `${Math.round(topPlays / s.plays * 100)} %` : '–') : undefined,
         caption: t('profile.topCaption'),
       },
-    ]} />
+    ]} updating={summary.isPlaceholderData || top.isPlaceholderData} />
   )
 }

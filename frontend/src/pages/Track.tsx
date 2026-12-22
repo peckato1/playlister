@@ -39,7 +39,8 @@ export default function TrackPage() {
           actions={track.data && <MusicServiceLinks interpret={track.data.interpret.name} track={track.data.name} />}
         />
         <PageFilterBar filter={filter} firstYear={debut.data?.first_played ? dayjs(debut.data.first_played).year() : undefined} />
-        <StatTiles tiles={summaryTiles(summary.data, 'stations', debut.data, !!(filter.since || filter.until))} />
+        <StatTiles tiles={summaryTiles(summary.data, 'stations', debut.data, !!(filter.since || filter.until))}
+          updating={summary.isPlaceholderData} />
         <PlaysOverTime resource={`/tracks/${trackId}/plays`} filter={filter} />
         {/* of the same height, the stations collapsed to about that of the hour grid */}
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2, alignItems: 'stretch' }}>
