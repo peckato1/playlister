@@ -18,6 +18,12 @@ interface HourPlays {
   weekday: number;  // 0 is Monday
   hour: number;
   plays: number;
+  hours?: number;  // of a station, how many such hours the period has: the plays divided by them are an average
+}
+
+/** Of a station the tracks in such an hour on average, to a tenth; else all the plays */
+function value(d: HourPlays) {
+  return d.hours ? Math.round(d.plays / d.hours * 10) / 10 : d.plays
 }
 
 // a Monday, for the names of the weekdays in the language
@@ -36,9 +42,14 @@ function Grid({ data }: { data: HourPlays[] }) {
   const [ref, width] = useWidth()
   const [hovered, setHovered] = useState<{ weekday: number, hour: number, plays: number, x: number, y: number } | null>(null)
 
-  const plays = new Map(data.map(d => [d.weekday * 24 + d.hour, d.plays]))
-  const busiest = data.reduce<HourPlays | undefined>((best, d) => !best || d.plays > best.plays ? d : best, undefined)
-  const max = busiest?.plays ?? 0
+  const average = data.length > 0 && data.every(d => d.hours)
+  const plays = new Map(data.map(d => [d.weekday * 24 + d.hour, value(d)]))
+  const busiest = data.reduce<HourPlays | undefined>((best, d) => !best || value(d) > value(best) ? d : best, undefined)
+  const max = busiest ? value(busiest) : 0
+  // e.g. '9.4 tracks on average' of a station, '571 plays in total' of a track
+  const amount = (count: number) => average
+    ? t('heat.average', { tracks: t('count.tracks', { count }) })
+    : t('heat.total', { plays: t('count.plays', { count }) })
   const cell = Math.max(MIN_CELL, Math.min(MAX_CELL, Math.floor((width - LABELS_LEFT) / 24) - GAP))
   const step = cell + GAP
   const labelEvery = step >= 20 ? 3 : 6
@@ -85,14 +96,14 @@ function Grid({ data }: { data: HourPlays[] }) {
             {capitalize(formatDate(weekdays[hovered.weekday], 'weekday'))} {hovered.hour}:00–{hovered.hour + 1}:00
           </Typography>
           <Typography variant="body2" sx={{ fontWeight: 600 }}>
-            {hovered.plays === 0 ? t('heat.notPlayed') : t('heat.total', { plays: t('count.plays', { count: hovered.plays }) })}
+            {hovered.plays === 0 ? t('heat.notPlayed') : amount(hovered.plays)}
           </Typography>
         </Paper>
       )}
       {/* each cell is of all the hours of the period on its weekday and hour, e.g. 52 of a year */}
       <HeatLegend note={busiest && max > 0 ? t('heat.busiestHour', {
         when: `${capitalize(formatDate(weekdays[busiest.weekday], 'weekdayShort'))} ${busiest.hour}–${busiest.hour + 1}`,
-        plays: t('count.plays', { count: max }),
+        amount: amount(max),
       }) : undefined} />
     </Box>
   )

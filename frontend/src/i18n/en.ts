@@ -244,8 +244,9 @@ const en = {
     fewer: 'Fewer',
     more: 'More',
     busiestDay: 'busiest day {{plays}}',
-    busiestHour: 'busiest {{when}}: {{plays}} in total',  // e.g. Mo 16–17
+    busiestHour: 'busiest {{when}}: {{amount}}',  // e.g. Mo 16–17, the amount is the total or the average
     total: '{{plays}} in total',
+    average: '{{tracks}} an hour on average',
     notPlayed: 'Not played',
     click: 'Click for the plays',
     day: 'Day',
@@ -258,6 +259,7 @@ const en = {
   hours: {
     title: 'When it is played',
     subtitle: 'All the plays by weekday and hour {{period}}, Prague time',
+    averageSubtitle: 'Tracks in an hour on average by weekday and hour {{period}}, Prague time',
     label: 'Plays per weekday and hour of the day',
     notPlayed: 'Not played.',
   },

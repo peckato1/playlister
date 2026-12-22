@@ -241,7 +241,7 @@ function MostPlayed({ stationId }: { stationId: string }) {
         resource={`/stations/${stationId}/plays-by-hour`}
         params={{ since: filter.params.since, until: filter.params.until }}
         title={t('station.whenMusic')}
-        subtitle={t('hours.subtitle', { period: filter.text })}
+        subtitle={t('hours.averageSubtitle', { period: filter.text })}
       />
       {/* the period only, the pages of the tracks and interprets show all stations */}
       <LinkSearch value={filter.linkSearch(false)}>

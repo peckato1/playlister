@@ -259,8 +259,9 @@ const cs: Translation = {
     fewer: 'Méně',
     more: 'Více',
     busiestDay: 'nejvíc za den {{plays}}',
-    busiestHour: 'nejvíc {{when}}: celkem {{plays}}',  // e.g. Po 16–17
+    busiestHour: 'nejvíc {{when}}: {{amount}}',  // e.g. Po 16–17, the amount is the total or the average
     total: 'celkem {{plays}}',
+    average: 'průměrně {{tracks}} za hodinu',
     notPlayed: 'Nehráno',
     click: 'Kliknutím zobrazíte přehrání',
     day: 'Den',
@@ -274,6 +275,7 @@ const cs: Translation = {
     title: 'Kdy se hraje',
     // the Czech readers are in the Prague time, it goes without saying
     subtitle: 'Součet přehrání podle dne v týdnu a hodiny {{period}}',
+    averageSubtitle: 'Průměrný počet skladeb za hodinu podle dne v týdnu a hodiny {{period}}',
     label: 'Přehrání podle dne v týdnu a hodiny',
     notPlayed: 'Nehráno.',
   },
