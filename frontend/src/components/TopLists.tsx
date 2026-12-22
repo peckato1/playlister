@@ -41,15 +41,16 @@ interface TopTableProps {
   empty?: string;
   rows?: Row[];
   isLoading: boolean;
+  updating?: boolean;  // the rows are of the former parameters until the new ones come
 }
 
-function TopTable({ id, title, column, subtitle, extraColumn, empty = i18n.t('charts.empty'), rows, isLoading }: TopTableProps) {
+function TopTable({ id, title, column, subtitle, extraColumn, empty = i18n.t('charts.empty'), rows, isLoading, updating }: TopTableProps) {
   const { t } = useTranslation()
   const [expanded, setExpanded] = useState(false)
   const shown = expanded ? rows : rows?.slice(0, SHORT)
 
   return (
-    <Section id={id} title={title} subtitle={subtitle}>
+    <Section id={id} title={title} subtitle={subtitle} updating={updating}>
       {isLoading ? <Loading /> : rows?.length === 0 ? (
         <Typography color="text.secondary">{empty}</Typography>
       ) : (
@@ -115,12 +116,14 @@ export default function TopLists({ filter, station = filter.station }: { filter:
         title={t('charts.tracks')}
         column={t('charts.track')}
         isLoading={tracks.isLoading}
+        updating={tracks.isPlaceholderData}
         rows={tracks.data?.map(e => ({ key: e.track.id, plays: e.plays, name: <TrackName track={e.track} interpret={e.track.interpret} /> }))}
       />
       <TopTable
         title={t('charts.interprets')}
         column={t('charts.interpret')}
         isLoading={interprets.isLoading}
+        updating={interprets.isPlaceholderData}
         rows={interprets.data?.map(e => ({
           key: e.interpret.id, plays: e.plays,
           name: <Box component="span" sx={{ fontWeight: 600 }}><Link to={interpretPath(e.interpret)}>{e.interpret.name}</Link></Box>,
@@ -137,6 +140,7 @@ export default function TopLists({ filter, station = filter.station }: { filter:
           })}
           empty={t('charts.noNew')}
           isLoading={newTracks.isLoading}
+          updating={newTracks.isPlaceholderData}
           rows={newTracks.data?.data.map(e => ({ key: e.track.id, plays: e.plays, name: <TrackName track={e.track} interpret={e.track.interpret} /> }))}
         />
       )}
@@ -148,6 +152,7 @@ export default function TopLists({ filter, station = filter.station }: { filter:
           extraColumn={t('charts.rise')}
           empty={t('charts.noTrending')}
           isLoading={trending.isLoading}
+          updating={trending.isPlaceholderData}
           rows={trending.data?.map(e => ({
             key: e.track.id, plays: e.plays, name: <TrackName track={e.track} interpret={e.track.interpret} />,
             extra: e.previous_plays === 0 ? t('charts.new') : `+${formatNumber(e.plays - e.previous_plays)}`,
