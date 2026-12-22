@@ -166,7 +166,7 @@ const en = {
     kind: 'Station',
     views: 'Station views',
     playlist: 'Playlist',
-    mostPlayed: 'Most played',
+    stats: 'Statistics',
     onAir: 'On air',
     pending: 'On air, not saved yet',
     playingAt: 'Playing at {{time}}',

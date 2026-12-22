@@ -202,7 +202,7 @@ function Playlist({ stationId, now }: { stationId: string, now?: StationNow }) {
 
 const VIEWS = [
   { view: 'playlist', label: 'station.playlist', path: '' },
-  { view: 'charts', label: 'station.mostPlayed', path: '/charts' },  // like the charts of all stations
+  { view: 'charts', label: 'station.stats', path: '/charts' },  // like the charts of all stations
 ] as const
 
 function ViewSwitch({ path, view }: { path: string, view: 'playlist' | 'charts' }) {

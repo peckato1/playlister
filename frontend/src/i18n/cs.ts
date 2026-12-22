@@ -181,7 +181,7 @@ const cs: Translation = {
     kind: 'Stanice',
     views: 'Pohledy na stanici',
     playlist: 'Playlist',
-    mostPlayed: 'Nejhranější',
+    stats: 'Statistiky',
     onAir: 'Ve vysílání',
     pending: 'Ve vysílání, ještě neuloženo',
     playingAt: 'Hrálo v {{time}}',
