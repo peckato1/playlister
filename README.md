@@ -21,7 +21,9 @@ the image tag, or the path when the app runs behind a reverse proxy under a pref
 The API container's health check uses it, so `podman ps` shows the stack as unhealthy;
 point an external monitor at it to get notified.
 
-To build the image locally instead of pulling it from ghcr.io, run `podman compose up -d --build`.
+To build the image locally instead of pulling it from ghcr.io, run `podman compose up -d --build`;
+the footer shows the version of the build when given,
+`PLAYLISTER_BUILD_VERSION=$(git describe --tags --always --dirty) podman compose up -d --build`.
 
 To fetch a few past days at once (YYYY-MM-DD, up to today when the end is omitted):
 

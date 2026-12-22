@@ -3,7 +3,9 @@ WORKDIR /build
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
-RUN npm run build
+# shown in the footer, `git describe --tags` of the build, e.g. v0.4.1 or v0.4.1-4-g360cb7d; dev when not given
+ARG VERSION
+RUN VITE_VERSION=$VERSION npm run build
 
 
 FROM docker.io/library/python:3.13-slim

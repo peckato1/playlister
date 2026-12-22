@@ -45,10 +45,11 @@ tasks:
     autostart: true
     autorestart: on-failure
 
+  # the version in the footer is of the start, e.g. v0.4.1-4-g360cb7d-dirty; a restart updates it
   frontend:
     deps: [setup/frontend, api]
     cwd: frontend
-    cmd: ["npm", "run", "dev", "--", "--port", "5173", "--strictPort"]
+    cmd: ["bash", "-c", "VITE_VERSION=\"$(git describe --tags --always --dirty)\" exec npm run dev -- --port 5173 --strictPort"]
     ready: {tcp: 5173}
     autostart: true
     autorestart: on-failure

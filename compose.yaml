@@ -8,6 +8,8 @@
 #   PLAYLISTER_HEALTH_MAX_AGE  seconds a station may go without a successful fetch
 #                              before the health check fails, default 1800
 #   PLAYLISTER_NOW_TTL    seconds for which what is playing now is cached, default 15
+#   PLAYLISTER_BUILD_VERSION  the version in the footer of an image built here (--build), dev when not given:
+#                         PLAYLISTER_BUILD_VERSION=$(git describe --tags --always --dirty) podman compose up -d --build
 
 name: playlister
 
@@ -17,7 +19,10 @@ volumes:
 services:
   daemon:
     image: ghcr.io/peckato1/playlister:${PLAYLISTER_VERSION:-master}
-    build: .
+    build:
+      context: .
+      args:
+        VERSION: ${PLAYLISTER_BUILD_VERSION:-}
     command: ["python", "playlister.py"]
     restart: unless-stopped
     init: true
