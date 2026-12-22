@@ -3,8 +3,10 @@ import fastapi
 import fastapi.responses
 import os
 import peewee
+import sqlite3
 
 import playlister.db
+from .deadline import QueryDeadlineMiddleware
 from .frontend import mount_frontend
 from .now import NowPlayingCache
 from .v1.main import router as v1
@@ -22,9 +24,20 @@ def create_app(db_path: str | None = None):
     app.state.now = NowPlayingCache(ttl=datetime.timedelta(seconds=int(os.environ.get('PLAYLISTER_NOW_TTL', 15))),
                                     max_age=datetime.timedelta(minutes=10))
 
+    # a query taking longer is interrupted, so that it does not hold one of the threads of the requests
+    app.add_middleware(QueryDeadlineMiddleware, seconds=float(os.environ.get('PLAYLISTER_QUERY_TIMEOUT', 10)))
+
     @app.exception_handler(peewee.DoesNotExist)
     def not_found(request, exc):
         return fastapi.responses.JSONResponse(status_code=404, content={"detail": "Not found"})
+
+    # peewee wraps the errors of executing a query, not those of reading its rows
+    @app.exception_handler(peewee.OperationalError)
+    @app.exception_handler(sqlite3.OperationalError)
+    def interrupted(request, exc):
+        if not playlister.db.is_interrupted(exc):
+            raise exc
+        return fastapi.responses.JSONResponse(status_code=503, content={"detail": "The query took too long"})
 
     app.include_router(v1, prefix="/api/v1")
 

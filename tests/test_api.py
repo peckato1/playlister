@@ -370,6 +370,25 @@ class TestApi(unittest.TestCase):
         self.assertEqual(new(since='2025-02-06T12:30:00Z'), (0, []))
         self.get('/api/v1/stats/new-tracks', 400)
 
+    def test_queryDeadline(self):
+        """A query taking longer than PLAYLISTER_QUERY_TIMEOUT is interrupted, also while its rows are read"""
+        with unittest.mock.patch.dict(os.environ, {'PLAYLISTER_QUERY_TIMEOUT': '0.1'}):
+            app = playlister.api.create_app(self.path)
+        numbers = 'WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n) '
+
+        @app.get('/slow/{part}')
+        def slow(part: str):
+            db = model.Station._meta.database
+            if part == 'execute':  # all the work before the first row
+                return db.execute_sql(numbers + 'SELECT count(*) FROM (SELECT x FROM n LIMIT 1000000000)').fetchall()
+            return len(list(db.execute_sql(numbers + 'SELECT x FROM n LIMIT 1000000000')))  # the rows
+
+        client = fastapi.testclient.TestClient(app)
+        for part in ('execute', 'rows'):
+            r = client.get(f'/slow/{part}')
+            self.assertEqual((r.status_code, r.json()), (503, {'detail': 'The query took too long'}), part)
+        self.assertEqual(client.get('/api/v1/stations').status_code, 200)  # each request has its own deadline
+
     def test_newTracksOfStationByTrackIndex(self):
         """Whether a station played a track before is looked up by the track, not in the whole history of the station"""
         with self.assertLogs('peewee', level='DEBUG') as logs:
