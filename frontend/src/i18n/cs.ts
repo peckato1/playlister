@@ -99,6 +99,7 @@ const cs: Translation = {
   },
 
   stations: {
+    title: 'Stanice',
     label: 'Stanice',
     all: 'Všechny stanice',
     allLower: 'všechny stanice',

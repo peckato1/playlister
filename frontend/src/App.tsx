@@ -8,6 +8,7 @@ import Header from './components/layout/Header';
 
 import NowPlaying from './pages/NowPlaying';
 import Station from './pages/Station';
+import Stations from './pages/Stations';
 import Interpret from './pages/Interpret';
 import Track from './pages/Track';
 import Charts from './pages/Charts';
@@ -23,6 +24,7 @@ function App() {
         <Container component="main" maxWidth="lg" sx={{ pt: 3, pb: 8 }}>
           <Routes>
             <Route path="/" element={<NowPlaying />} />
+            <Route path="/stations" element={<Stations />} />
             {/* the slug of the name after the id, see paths.ts; also without it, as the former links */}
             <Route path="/stations/:stationId" element={<Station view="playlist" />} />
             <Route path="/stations/:stationId/charts" element={<Station view="charts" />} />
@@ -32,7 +34,7 @@ function App() {
             <Route path="/interprets/:interpretId/*" element={<Interpret />} />
             <Route path="/tracks/:trackId/*" element={<Track />} />
             <Route path="/charts" element={<Charts />} />
-            {/* the lists of stations, interprets and tracks were replaced by the home page and the search */}
+            {/* the lists of interprets and tracks were replaced by the search */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Container>

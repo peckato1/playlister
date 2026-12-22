@@ -84,6 +84,7 @@ const en = {
   },
 
   stations: {
+    title: 'Stations',
     label: 'Station',
     all: 'All stations',
     allLower: 'all stations',
