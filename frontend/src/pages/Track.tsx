@@ -13,7 +13,7 @@ import StatTiles from '../components/StatTiles';
 import { summaryTiles } from '../components/summaryTiles';
 import Page from '../components/layout/Page';
 import PageHeader from '../components/layout/PageHeader';
-import { useApi } from '../hooks/useApi';
+import { loadError, useApi } from '../hooks/useApi';
 import { PlaysSummary, Track } from '../model';
 import { interpretPath, trackPath, useCanonicalPath } from '../paths';
 import { LinkSearch, usePageFilter } from '../pageFilter';
@@ -40,7 +40,7 @@ export default function TrackPage() {
         />
         <PageFilterBar filter={filter} firstYear={debut.data?.first_played ? dayjs(debut.data.first_played).year() : undefined} />
         <StatTiles tiles={summaryTiles(summary.data, 'stations', debut.data, !!(filter.since || filter.until))}
-          updating={summary.isPlaceholderData} />
+          updating={summary.isPlaceholderData} error={!!loadError(summary)} />
         <PlaysOverTime resource={`/tracks/${trackId}/plays`} filter={filter} />
         {/* of the same height, the stations collapsed to about that of the hour grid */}
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2, alignItems: 'stretch' }}>

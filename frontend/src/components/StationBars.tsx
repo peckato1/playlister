@@ -6,7 +6,7 @@ import Typography from '@mui/material/Typography';
 import Link from './Link';
 import Loading from './Loading';
 import Section from './layout/Section';
-import { Params, useApi } from '../hooks/useApi';
+import { loadError, Params, useApi } from '../hooks/useApi';
 import i18n from '../i18n';
 import { formatNumber } from '../i18n/format';
 import { StationPlays } from '../model';
@@ -31,7 +31,7 @@ export default function StationBars({ resource, params = {}, text = i18n.t('peri
   const total = data.reduce((sum, d) => sum + d.plays, 0)
 
   return (
-    <Section title={t('stationBars.title')} subtitle={t('stationBars.subtitle', { period: text })} updating={stations.isPlaceholderData}>
+    <Section title={t('stationBars.title')} subtitle={t('stationBars.subtitle', { period: text })} updating={stations.isPlaceholderData} error={loadError(stations)}>
       {stations.isLoading ? <Loading /> : data.length === 0 ? (
         <Typography color="text.secondary">{t('stationBars.notPlayed', { period: text })}</Typography>
       ) : (

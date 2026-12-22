@@ -9,7 +9,7 @@ import Loading from './Loading';
 import { MonthChart, MonthPlays, MonthTable } from './PlaysByMonthChart';
 import { DayPlays, DayTable, Heatmap, Range } from './PlaysPerDay';
 import Section from './layout/Section';
-import { useApi } from '../hooks/useApi';
+import { loadError, useApi } from '../hooks/useApi';
 import { formatNumber } from '../i18n/format';
 import { PageFilter } from '../pageFilter';
 import { onStations, stationParams } from '../stations';
@@ -84,6 +84,7 @@ export default function PlaysOverTime({ resource, filter }: Props) {
       title={t('overTime.title')}
       subtitle={subtitle}
       updating={current.isPlaceholderData}
+      error={loadError(current)}
       action={
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
           <ToggleButtonGroup value={scale} exclusive size="small" aria-label={t('overTime.scale')} onChange={(_, v) => v && setScale(v)}>

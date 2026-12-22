@@ -6,7 +6,7 @@ import Loading from '../components/Loading';
 import Page from '../components/layout/Page';
 import PageHeader from '../components/layout/PageHeader';
 import Section from '../components/layout/Section';
-import { useApi } from '../hooks/useApi';
+import { isTooLong, loadError, useApi } from '../hooks/useApi';
 import { Paginated, Station } from '../model';
 import { stationPath } from '../paths';
 import { CATEGORIES, categoryText } from '../stations';
@@ -53,6 +53,11 @@ export default function Stations() {
         meta={stations.data && t('count.stations', { count: active.length })}
       />
       {stations.isLoading && <Loading />}
+      {!!loadError(stations) && (
+        <Typography role="alert" color="text.secondary">
+          {isTooLong(stations.error) ? t('errors.tooLong') : t('errors.failed')}
+        </Typography>
+      )}
       {groups.filter(g => g.items.length > 0).map(group => (
         <Section key={group.key} title={group.title}>
           <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none' }}>

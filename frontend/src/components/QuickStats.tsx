@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import Link from './Link';
 import StatTiles from './StatTiles';
-import { useApi } from '../hooks/useApi';
+import { loadError, useApi } from '../hooks/useApi';
 import { formatNumber } from '../i18n/format';
 import { InterpretPlays, Paginated, PlaysSummary, TrackPlays } from '../model';
 import { interpretPath, trackPath } from '../paths';
@@ -53,6 +53,6 @@ export default function QuickStats() {
           {' · '}<Link to="/charts?period=week#new-tracks">{t('quickStats.allOfThem')}</Link>
         </>,
       },
-    ]} />
+    ]} error={[day, track, interpret, newTracks].some(q => loadError(q))} />
   )
 }

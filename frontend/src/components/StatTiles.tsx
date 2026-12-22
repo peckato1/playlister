@@ -18,7 +18,10 @@ interface Tile {
  * A row of headline numbers; while updating, e.g. of the former period until the new one comes, dimmed under progress
  * bars like the sections
  */
-export default function StatTiles({ tiles, updating = false }: { tiles: Tile[], updating?: boolean }) {
+export default function StatTiles({ tiles, updating = false, error = false }: {
+  tiles: Tile[], updating?: boolean,
+  error?: boolean,  // the values not loaded are a dash, not loading
+}) {
   const dimmed = { opacity: updating ? 0.45 : 1, transition: 'opacity 150ms' }
   return (
     <Box aria-busy={updating} sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 1.5 }}>
@@ -30,7 +33,7 @@ export default function StatTiles({ tiles, updating = false }: { tiles: Tile[], 
           }} />}
           <Typography variant="body2" color="text.secondary" sx={{ fontSize: 13 }}>{tile.label}</Typography>
           <Typography sx={{ ...dimmed, fontSize: tile.small ? 20 : 28, lineHeight: '34px', fontWeight: 600 }}>
-            {tile.value === undefined ? <Skeleton width="60%" /> : typeof tile.value === 'number' ? formatNumber(tile.value) : tile.value}
+            {tile.value === undefined ? (error ? '–' : <Skeleton width="60%" />) : typeof tile.value === 'number' ? formatNumber(tile.value) : tile.value}
           </Typography>
           {tile.caption && <Typography variant="body2" color="text.secondary" sx={dimmed}>{tile.caption}</Typography>}
         </Paper>

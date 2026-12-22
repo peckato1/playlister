@@ -12,7 +12,7 @@ import Typography from '@mui/material/Typography';
 import Loading from './Loading';
 import TrackName from './TrackName';
 import Section from './layout/Section';
-import { Params, useApi } from '../hooks/useApi';
+import { loadError, Params, useApi } from '../hooks/useApi';
 import { formatNumber } from '../i18n/format';
 import { TrackPlays } from '../model';
 
@@ -38,6 +38,7 @@ export default function TopTracksOfInterpret({ interpretId, tracks, params = {},
       title={t('interpret.topTitle')}
       subtitle={text && t('interpret.topSubtitle', { period: text })}
       updating={top.isPlaceholderData}
+      error={loadError(top)}
       action={tracks !== undefined && tracks > COLLAPSED && (
         <Button size="small" onClick={() => setExpanded(!expanded)} sx={{ minHeight: 36 }}>
           {expanded ? t('interpret.showTop', { count: COLLAPSED }) : t('interpret.showAll', { count: tracks })}

@@ -120,6 +120,11 @@ const cs: Translation = {
     unknown: 'Neznámo',
   },
 
+  errors: {
+    tooLong: 'Načítání trvalo příliš dlouho. Zkuste kratší období, nebo to zkuste později.',
+    failed: 'Nepodařilo se načíst, zkuste to později.',
+  },
+
   home: {
     title: 'Právě hraje',
     meta: 'Živě z Českého rozhlasu, obnovuje se každých {{seconds}} sekund',

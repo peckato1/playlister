@@ -20,7 +20,7 @@ import TrackName from '../components/TrackName';
 import Page from '../components/layout/Page';
 import PageHeader from '../components/layout/PageHeader';
 import Section from '../components/layout/Section';
-import { useApi } from '../hooks/useApi';
+import { loadError, useApi } from '../hooks/useApi';
 import { formatDate } from '../i18n/format';
 import { Paginated, Station, StationNow, TrackPlayed } from '../model';
 import { LinkSearch, usePageFilter } from '../pageFilter';
@@ -178,6 +178,7 @@ function Playlist({ stationId, now }: { stationId: string, now?: StationNow }) {
       <Section
         title={isToday ? t('station.today') : t('station.playlistOf', { day: formatDate(day, 'weekdayDay') })}
         subtitle={played.data && t('count.tracks', { count: played.data.pagination.total })}
+        error={loadError(played)}
       >
         {played.isLoading && <Loading />}
         {played.data && rows.length === 0 && (

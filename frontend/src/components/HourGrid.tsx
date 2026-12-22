@@ -9,7 +9,7 @@ import HeatLegend from './HeatLegend';
 import Loading from './Loading';
 import Section from './layout/Section';
 import { heatColor } from './heatScale';
-import { Params, useApi } from '../hooks/useApi';
+import { loadError, Params, useApi } from '../hooks/useApi';
 import { useWidth } from '../hooks/useWidth';
 import i18n from '../i18n';
 import { capitalize, formatDate } from '../i18n/format';
@@ -108,7 +108,7 @@ export default function HourGrid({
   const hours = useApi<HourPlays[]>(resource, params, { keepPrevious: true })
 
   return (
-    <Section title={title} subtitle={subtitle} updating={hours.isPlaceholderData}>
+    <Section title={title} subtitle={subtitle} updating={hours.isPlaceholderData} error={loadError(hours)}>
       {hours.isLoading ? <Loading /> : (hours.data ?? []).length === 0
         ? <Typography color="text.secondary">{t('hours.notPlayed')}</Typography>
         : <Grid data={hours.data!} />}

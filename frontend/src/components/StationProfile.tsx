@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import StatTiles from './StatTiles';
-import { useApi } from '../hooks/useApi';
+import { loadError, useApi } from '../hooks/useApi';
 import { PlaysSummary, TrackPlays } from '../model';
 import { formatNumber } from '../i18n/format';
 import { PageFilter } from '../pageFilter';
@@ -33,6 +33,7 @@ export default function StationProfile({ station, filter }: { station: number, f
         value: s && topPlays !== undefined ? (s.plays ? `${Math.round(topPlays / s.plays * 100)} %` : '–') : undefined,
         caption: t('profile.topCaption'),
       },
-    ]} updating={summary.isPlaceholderData || top.isPlaceholderData} />
+    ]} updating={summary.isPlaceholderData || top.isPlaceholderData}
+      error={!!(loadError(summary) || loadError(top))} />
   )
 }

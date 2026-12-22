@@ -13,7 +13,7 @@ import Link from './Link';
 import Loading from './Loading';
 import TrackName from './TrackName';
 import Section from './layout/Section';
-import { Params, useApi } from '../hooks/useApi';
+import { loadError, Params, useApi } from '../hooks/useApi';
 import { formatDate } from '../i18n/format';
 import { Paginated, TrackPlayed } from '../model';
 import { stationPath } from '../paths';
@@ -50,6 +50,7 @@ export default function PlaysTable({ resource, showTrack = false, params = {}, t
         ? t('played.subtitle', { times: t('count.times', { count: total }), period: text })
         : t('played.subtitleAll', { times: t('count.times', { count: total }) }))}
       updating={played.isPlaceholderData}
+      error={loadError(played)}
     >
       {played.isLoading ? <Loading /> : played.data?.data.length === 0 ? (
         <Typography color="text.secondary">{text ? t('played.notPlayed', { period: text }) : t('played.notYet')}</Typography>

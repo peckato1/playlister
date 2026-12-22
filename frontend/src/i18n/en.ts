@@ -105,6 +105,11 @@ const en = {
     unknown: 'Unknown',
   },
 
+  errors: {
+    tooLong: 'Loading took too long. Try a shorter period, or try again later.',
+    failed: 'Could not load, try again later.',
+  },
+
   home: {
     title: 'Now playing',
     meta: 'Live from Český rozhlas, refreshed every {{seconds}} seconds',

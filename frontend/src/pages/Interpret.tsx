@@ -13,7 +13,7 @@ import TopTracksOfInterpret from '../components/TopTracksOfInterpret';
 import { summaryTiles } from '../components/summaryTiles';
 import Page from '../components/layout/Page';
 import PageHeader from '../components/layout/PageHeader';
-import { useApi } from '../hooks/useApi';
+import { loadError, useApi } from '../hooks/useApi';
 import { Interpret, PlaysSummary } from '../model';
 import { interpretPath, useCanonicalPath } from '../paths';
 import { LinkSearch, usePageFilter } from '../pageFilter';
@@ -39,7 +39,7 @@ export default function InterpretPage() {
         />
         <PageFilterBar filter={filter} firstYear={all?.first_played ? dayjs(all.first_played).year() : undefined} />
         <StatTiles tiles={summaryTiles(summary.data, 'tracks', all, !!(filter.since || filter.until))}
-          updating={summary.isPlaceholderData} />
+          updating={summary.isPlaceholderData} error={!!loadError(summary)} />
         <PlaysOverTime resource={`/interprets/${interpretId}/plays`} filter={filter} />
         {/* of the same height, the stations collapsed to about that of the hour grid */}
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2, alignItems: 'stretch' }}>

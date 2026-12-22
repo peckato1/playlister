@@ -1,3 +1,4 @@
+import Axios from 'axios'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { axios } from '../config'
 
@@ -19,4 +20,24 @@ export function useApi<T>(resource: string, params: Params = {}, options: Option
     placeholderData: options.keepPrevious ? keepPreviousData : undefined,
     refetchInterval: options.refetchInterval,
   })
+}
+
+/** Whether the request took too long: the server interrupted its queries (503), or the client stopped waiting */
+export function isTooLong(error: unknown) {
+  return Axios.isAxiosError(error)
+    && (error.response?.status === 503 || error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT')
+}
+
+/**
+ * Whether to try a failed request again, up to three times: not when it took too long, it would take as long again and
+ * load the server, nor when the server refused it, e.g. 404
+ */
+export function shouldRetry(failureCount: number, error: unknown) {
+  if (failureCount >= 3 || isTooLong(error)) return false
+  return !(Axios.isAxiosError(error) && error.response && error.response.status < 500)
+}
+
+/** The error of a query which has nothing to show; a failed refetch keeps the data shown */
+export function loadError(query: { data: unknown, error: unknown }) {
+  return query.data === undefined ? query.error : null
 }
