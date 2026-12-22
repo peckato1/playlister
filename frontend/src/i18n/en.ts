@@ -297,6 +297,11 @@ const en = {
   links: {
     listenOn: 'Listen on',
   },
+
+  footer: {
+    version: 'The version of the app',
+    source: 'Source code',
+  },
 }
 
 export default en

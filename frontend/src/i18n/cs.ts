@@ -313,6 +313,11 @@ const cs: Translation = {
   links: {
     listenOn: 'Poslechnout na',
   },
+
+  footer: {
+    version: 'Verze aplikace',
+    source: 'Zdrojový kód',
+  },
 }
 
 export default cs
