@@ -7,6 +7,7 @@ import unittest
 import unittest.mock
 
 import fastapi.testclient
+import loguru
 
 import playlister.api
 import playlister.db
@@ -388,6 +389,18 @@ class TestApi(unittest.TestCase):
             r = client.get(f'/slow/{part}')
             self.assertEqual((r.status_code, r.json()), (503, {'detail': 'The query took too long'}), part)
         self.assertEqual(client.get('/api/v1/stations').status_code, 200)  # each request has its own deadline
+
+    def test_slowRequestLogged(self):
+        messages = []
+        handler = loguru.logger.add(lambda m: messages.append(m.record['message']), level='WARNING')
+        try:
+            self.get('/api/v1/stations', limit=1)
+            with unittest.mock.patch('playlister.api.slowlog.SLOW', 0):
+                self.get('/api/v1/stations', limit=2)
+        finally:
+            loguru.logger.remove(handler)
+        self.assertEqual(len(messages), 1, messages)
+        self.assertRegex(messages[0], r'^Slow request: GET /api/v1/stations\?limit=2 200 in \d+\.\d s$')
 
     def test_newTracksOfStationByTrackIndex(self):
         """Whether a station played a track before is looked up by the track, not in the whole history of the station"""

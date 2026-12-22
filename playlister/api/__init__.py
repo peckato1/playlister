@@ -9,6 +9,7 @@ import playlister.db
 from .deadline import QueryDeadlineMiddleware
 from .frontend import mount_frontend
 from .now import NowPlayingCache
+from .slowlog import SlowRequestLogMiddleware
 from .v1.main import router as v1
 
 
@@ -26,6 +27,8 @@ def create_app(db_path: str | None = None):
 
     # a query taking longer is interrupted, so that it does not hold one of the threads of the requests
     app.add_middleware(QueryDeadlineMiddleware, seconds=float(os.environ.get('PLAYLISTER_QUERY_TIMEOUT', 10)))
+    # added last, so the outermost: the time of the whole request, the 503 of an interrupted query included
+    app.add_middleware(SlowRequestLogMiddleware)
 
     @app.exception_handler(peewee.DoesNotExist)
     def not_found(request, exc):
