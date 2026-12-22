@@ -41,6 +41,7 @@ const en = {
     label: 'Main',
     breadcrumb: 'Breadcrumb',
     nowPlaying: 'Now playing',
+    stations: 'Stations',
     charts: 'Charts',
   },
 

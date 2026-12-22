@@ -56,6 +56,7 @@ const cs: Translation = {
     label: 'Hlavní',
     breadcrumb: 'Drobečková navigace',
     nowPlaying: 'Právě hraje',
+    stations: 'Stanice',
     charts: 'Žebříčky',
   },
 

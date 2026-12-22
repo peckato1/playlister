@@ -11,7 +11,8 @@ import Search from './Search';
 import { LANGUAGES, currentLanguage, setLanguage } from '../../i18n';
 
 const NAV = [
-  { label: 'nav.nowPlaying', to: '/', match: (path: string) => path === '/' || path.startsWith('/stations') },
+  { label: 'nav.nowPlaying', to: '/', match: (path: string) => path === '/' },
+  { label: 'nav.stations', to: '/stations', match: (path: string) => path.startsWith('/stations') },
   { label: 'nav.charts', to: '/charts', match: (path: string) => path.startsWith('/charts') },
 ] as const
 

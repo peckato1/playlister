@@ -261,7 +261,7 @@ export default function StationPage({ view }: { view: 'playlist' | 'charts' }) {
   return (
     <Page>
       <PageHeader
-        breadcrumbs={[{ label: t('nav.nowPlaying'), to: '/' }, { label: station.data?.name ?? '' }]}
+        breadcrumbs={[{ label: t('nav.stations'), to: '/stations' }, { label: station.data?.name ?? '' }]}
         kind={t('station.kind')}
         title={station.data?.name ?? ' '}
         meta={now.data && <NowLine now={now.data} />}
