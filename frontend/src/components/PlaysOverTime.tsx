@@ -83,6 +83,7 @@ export default function PlaysOverTime({ resource, filter }: Props) {
     <Section
       title={t('overTime.title')}
       subtitle={subtitle}
+      updating={current.isPlaceholderData}
       action={
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
           <ToggleButtonGroup value={scale} exclusive size="small" aria-label={t('overTime.scale')} onChange={(_, v) => v && setScale(v)}>
@@ -96,7 +97,7 @@ export default function PlaysOverTime({ resource, filter }: Props) {
         </Box>
       }
     >
-      <Box sx={{ opacity: current.isPlaceholderData ? 0.6 : 1 }}>{body}</Box>
+      {body}
       {(scale === 'day' ? dayData.length : monthData.length) > 0 && view === 'chart' && (
         <Typography variant="caption" color="text.secondary">{scale === 'day' ? t('overTime.clickDay') : t('overTime.clickMonth')}</Typography>
       )}

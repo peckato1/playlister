@@ -49,13 +49,14 @@ export default function PlaysTable({ resource, showTrack = false, params = {}, t
       subtitle={total !== undefined && (text
         ? t('played.subtitle', { times: t('count.times', { count: total }), period: text })
         : t('played.subtitleAll', { times: t('count.times', { count: total }) }))}
+      updating={played.isPlaceholderData}
     >
       {played.isLoading ? <Loading /> : played.data?.data.length === 0 ? (
         <Typography color="text.secondary">{text ? t('played.notPlayed', { period: text }) : t('played.notYet')}</Typography>
       ) : (
         <>
           <TableContainer>
-            <Table size="small" sx={{ opacity: played.isPlaceholderData ? 0.6 : 1 }}>
+            <Table size="small">
               <TableHead>
                 <TableRow>
                   <TableCell sx={{ width: '25%' }}>{t('played.when')}</TableCell>

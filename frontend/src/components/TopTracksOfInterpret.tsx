@@ -37,6 +37,7 @@ export default function TopTracksOfInterpret({ interpretId, tracks, params = {},
     <Section
       title={t('interpret.topTitle')}
       subtitle={text && t('interpret.topSubtitle', { period: text })}
+      updating={top.isPlaceholderData}
       action={tracks !== undefined && tracks > COLLAPSED && (
         <Button size="small" onClick={() => setExpanded(!expanded)} sx={{ minHeight: 36 }}>
           {expanded ? t('interpret.showTop', { count: COLLAPSED }) : t('interpret.showAll', { count: tracks })}

@@ -31,7 +31,7 @@ export default function StationBars({ resource, params = {}, text = i18n.t('peri
   const total = data.reduce((sum, d) => sum + d.plays, 0)
 
   return (
-    <Section title={t('stationBars.title')} subtitle={t('stationBars.subtitle', { period: text })}>
+    <Section title={t('stationBars.title')} subtitle={t('stationBars.subtitle', { period: text })} updating={stations.isPlaceholderData}>
       {stations.isLoading ? <Loading /> : data.length === 0 ? (
         <Typography color="text.secondary">{t('stationBars.notPlayed', { period: text })}</Typography>
       ) : (

@@ -108,10 +108,10 @@ export default function HourGrid({
   const hours = useApi<HourPlays[]>(resource, params, { keepPrevious: true })
 
   return (
-    <Section title={title} subtitle={subtitle}>
+    <Section title={title} subtitle={subtitle} updating={hours.isPlaceholderData}>
       {hours.isLoading ? <Loading /> : (hours.data ?? []).length === 0
         ? <Typography color="text.secondary">{t('hours.notPlayed')}</Typography>
-        : <Box sx={{ opacity: hours.isPlaceholderData ? 0.6 : 1 }}><Grid data={hours.data!} /></Box>}
+        : <Grid data={hours.data!} />}
     </Section>
   )
 }
