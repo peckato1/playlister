@@ -78,6 +78,12 @@ class HourPlays(pydantic.BaseModel):
     plays: int
 
 
+class StationHourPlays(HourPlays):
+    # how many hours of the period are on the weekday and hour, from that of the first play of the station in the
+    # period to that of the last one; the plays divided by them are the plays in such an hour on average
+    hours: int
+
+
 class PlaysSummary(pydantic.BaseModel):
     plays: int
     stations: int  # on which it was played

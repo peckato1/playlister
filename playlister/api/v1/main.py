@@ -144,6 +144,16 @@ def plays_by_hour(query) -> list[apimodel.HourPlays]:
     return [apimodel.HourPlays(weekday=weekday, hour=hour, plays=plays) for (weekday, hour), plays in sorted(counts.items())]
 
 
+def hours_between(first: datetime.datetime, last: datetime.datetime) -> dict[tuple[int, int], int]:
+    """How many hours of the local time are on each weekday and hour, from the hour of the first time to that of the
+    last one, both included; as plays_by_hour counts them, by the hours since the epoch"""
+    counts: dict[tuple[int, int], int] = {}
+    for number in range(math.floor(first.timestamp()) // 3600, math.floor(last.timestamp()) // 3600 + 1):
+        start = datetime.datetime.fromtimestamp(number * 3600, STATS_TIMEZONE)
+        counts[(start.weekday(), start.hour)] = counts.get((start.weekday(), start.hour), 0) + 1
+    return counts
+
+
 def plays_by_month(query, station: int | None, category: str | None) -> list[apimodel.MonthPlays]:
     """Plays per month, from the first play up to the current month, including months without plays"""
     query = once(of_stations(query, station, category), station)
@@ -437,8 +447,15 @@ def station(station_id: int) -> apimodel.Station:
 
 
 @router.get("/stations/{station_id}/plays-by-hour")
-def station_plays_by_hour(station_id: int, period: Period) -> list[apimodel.HourPlays]:
-    return plays_by_hour(period(m.TrackPlayed.select().where(m.TrackPlayed.station == station_id)))
+def station_plays_by_hour(station_id: int, period: Period) -> list[apimodel.StationHourPlays]:
+    """Also with how many such hours the period has, for the plays in an hour on average"""
+    query = period(m.TrackPlayed.select().where(m.TrackPlayed.station == station_id))
+    first, last = query.select(peewee.fn.MIN(m.TrackPlayed.start), peewee.fn.MAX(m.TrackPlayed.start)).scalar(as_tuple=True)
+    if first is None:
+        return []
+    hours = hours_between(first, last)
+    return [apimodel.StationHourPlays(**cell.model_dump(), hours=hours[(cell.weekday, cell.hour)])
+            for cell in plays_by_hour(query)]
 
 
 @router.get("/stations/{station_id}/played")

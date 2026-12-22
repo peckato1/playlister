@@ -255,9 +255,26 @@ class TestApi(unittest.TestCase):
         self.assertEqual(self.get('/api/v1/interprets/1/plays-by-hour'), [
             {'weekday': 3, 'hour': 13, 'plays': 1}, {'weekday': 3, 'hour': 14, 'plays': 1}])
         self.assertEqual(self.get('/api/v1/tracks/2/plays-by-hour'), [{'weekday': 3, 'hour': 13, 'plays': 1}])
-        self.assertEqual(self.get('/api/v1/stations/1/plays-by-hour'), [{'weekday': 3, 'hour': 13, 'plays': 2}])
+        self.assertEqual(self.get('/api/v1/stations/1/plays-by-hour'), [{'weekday': 3, 'hour': 13, 'plays': 2, 'hours': 1}])
         self.assertEqual(self.get('/api/v1/stations/1/plays-by-hour', since='2025-02-06T12:01:00Z'),
-                         [{'weekday': 3, 'hour': 13, 'plays': 1}])
+                         [{'weekday': 3, 'hour': 13, 'plays': 1, 'hours': 1}])
+        self.assertEqual(self.get('/api/v1/stations/3/plays-by-hour'), [])
+
+    def test_stationPlaysByHourWithHours(self):
+        """The hours of a station from its first play to the last one, for the plays in an hour on average"""
+        db = playlister.db.open_database(self.path)
+        with db:  # station 2 played at 14:00 on Thursday, then at 14:30 and at 14:00 the next Thursday
+            DatabaseWriter(db, model.Station.get_by_id(2)).write(T0, [
+                data.Played(start=T0 + datetime.timedelta(hours=1, minutes=30), interpret_name='A_B', track_name='X'),
+                data.Played(start=T0 + datetime.timedelta(days=7, hours=1), interpret_name='A_B', track_name='X'),
+            ])
+        playlister.db.open_database(self.path, readonly=True)  # the models bound to the database of the API again
+
+        cells = {(c['weekday'], c['hour']): (c['plays'], c['hours']) for c in self.get('/api/v1/stations/2/plays-by-hour')}
+        self.assertEqual(cells, {(3, 14): (3, 2)})  # 1.5 plays in such an hour on average
+        # of the period, a day of it: Thursday 14:00 once
+        self.assertEqual(self.get('/api/v1/stations/2/plays-by-hour', until='2025-02-07T00:00:00Z'),
+                         [{'weekday': 3, 'hour': 14, 'plays': 2, 'hours': 1}])
 
     def summary(self, url, **params):
         """The summary with only the ids of the first and the last station"""
