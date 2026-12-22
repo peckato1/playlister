@@ -1,10 +1,12 @@
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
 import MuiLink from '@mui/material/Link';
 import Typography from '@mui/material/Typography';
 
 const REPOSITORY = 'https://github.com/peckato1/playlister'
+/** The source of the playlists, see playlister/daemon/loaders */
+const CZECH_RADIO = 'https://www.rozhlas.cz/'
 
 /** The version of the build, from `git describe --tags`, e.g. v0.4.1 or v0.4.1-4-g360cb7d; dev when not given */
 const VERSION: string = import.meta.env.VITE_VERSION || 'dev'
@@ -21,7 +23,13 @@ export default function Footer() {
   const url = versionUrl(VERSION)
   return (
     <Box component="footer" sx={{ borderTop: 1, borderColor: 'divider', mt: 'auto' }}>
-      <Container maxWidth="lg" sx={{ py: 3, display: 'flex', justifyContent: 'flex-end' }}>
+      <Container maxWidth="lg" sx={{ py: 3, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '8px 32px' }}>
+        <Typography variant="body2" color="text.secondary" sx={{ flex: '1 1 400px', maxWidth: 720 }}>
+          <Trans i18nKey="footer.disclaimer" components={{
+            cro: <MuiLink href={CZECH_RADIO} color="inherit" />,
+            issues: <MuiLink href={`${REPOSITORY}/issues`} color="inherit" />,
+          }} />
+        </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
           Playlister{' '}
           {url

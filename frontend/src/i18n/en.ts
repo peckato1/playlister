@@ -299,6 +299,10 @@ const en = {
   },
 
   footer: {
+    // <cro> and <issues> are links
+    disclaimer: 'An unofficial project, not affiliated with <cro>Czech Radio</cro>. The data come from its public API '
+      + 'and may be incomplete or inaccurate. The names of the stations are trademarks of their owners. Report bugs and '
+      + 'feedback in the <issues>GitHub issues</issues>.',
     version: 'The version of the app',
     source: 'Source code',
   },

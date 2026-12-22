@@ -315,6 +315,10 @@ const cs: Translation = {
   },
 
   footer: {
+    // <cro> and <issues> are links
+    disclaimer: 'Neoficiální projekt, který není spojen s <cro>Českým rozhlasem</cro>. Data pocházejí z jeho veřejného '
+      + 'API a mohou být neúplná nebo nepřesná. Názvy stanic jsou ochranné známky jejich vlastníků. Chyby a připomínky '
+      + 'pište do <issues>issues na GitHubu</issues>.',
     version: 'Verze aplikace',
     source: 'Zdrojový kód',
   },
