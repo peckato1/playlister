@@ -236,16 +236,16 @@ function MostPlayed({ stationId }: { stationId: string }) {
     <>
       <PageFilterBar filter={filter} stations={false} />
       <StationProfile station={Number(stationId)} filter={filter} />
-      {/* the period only, the pages of the tracks and interprets show all stations */}
-      <LinkSearch value={filter.linkSearch(false)}>
-        <TopLists filter={filter} station={Number(stationId)} />
-      </LinkSearch>
       <HourGrid
         resource={`/stations/${stationId}/plays-by-hour`}
         params={{ since: filter.params.since, until: filter.params.until }}
         title={t('station.whenMusic')}
         subtitle={t('hours.subtitle', { period: filter.text })}
       />
+      {/* the period only, the pages of the tracks and interprets show all stations */}
+      <LinkSearch value={filter.linkSearch(false)}>
+        <TopLists filter={filter} station={Number(stationId)} />
+      </LinkSearch>
     </>
   )
 }
