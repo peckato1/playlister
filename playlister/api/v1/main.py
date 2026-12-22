@@ -358,7 +358,11 @@ def new_tracks(pagination: Pagination, period: Period) -> apimodel.PaginatedResp
         raise fastapi.HTTPException(status_code=400, detail="'since' is required")
     earlier = m.TrackPlayed.alias()
     played_before = earlier.select(earlier.track).where(earlier.track == m.TrackPlayed.track, earlier.start < period.since)
-    played_before = of_stations(played_before, period.station, period.category, earlier.station)
+    # the + keeps SQLite from searching the earlier plays of a station by the primary key, which reads all its history
+    # for each play of the period, minutes in the production database; the index of the track has the few plays of
+    # the track, the station is checked in it
+    played_before = of_stations(played_before, period.station, period.category,
+                                peewee.NodeList((peewee.SQL('+'), earlier.station), glue=''))
 
     plays = peewee.fn.COUNT(m.TrackPlayed.start).alias('plays')
     return pagination(period.counted(m.TrackPlayed

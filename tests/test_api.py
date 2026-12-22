@@ -370,6 +370,14 @@ class TestApi(unittest.TestCase):
         self.assertEqual(new(since='2025-02-06T12:30:00Z'), (0, []))
         self.get('/api/v1/stats/new-tracks', 400)
 
+    def test_newTracksOfStationByTrackIndex(self):
+        """Whether a station played a track before is looked up by the track, not in the whole history of the station"""
+        with self.assertLogs('peewee', level='DEBUG') as logs:
+            self.get('/api/v1/stats/new-tracks', since='2025-02-06T12:30:00Z', station=2)
+        sql, params = next(r.msg for r in logs.records if isinstance(r.msg, tuple) and 'NOT EXISTS' in r.msg[0])
+        plan = [row[3] for row in sqlite3.connect(self.path).execute('EXPLAIN QUERY PLAN ' + sql, params)]
+        self.assertIn('trackplayed_track_id_simulcast (track_id=?)', ' '.join(plan), plan)
+
     def test_now(self):
         now = datetime.datetime.now(datetime.UTC)
         NowTestLoader.responses = {
