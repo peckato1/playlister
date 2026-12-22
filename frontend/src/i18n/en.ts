@@ -244,7 +244,8 @@ const en = {
     fewer: 'Fewer',
     more: 'More',
     busiestDay: 'busiest day {{plays}}',
-    busiestHour: 'busiest hour {{plays}}',
+    busiestHour: 'busiest {{when}}: {{plays}} in total',  // e.g. Mo 16–17
+    total: '{{plays}} in total',
     notPlayed: 'Not played',
     click: 'Click for the plays',
     day: 'Day',
@@ -256,7 +257,7 @@ const en = {
 
   hours: {
     title: 'When it is played',
-    subtitle: 'Plays per weekday and hour {{period}}, Prague time',
+    subtitle: 'All the plays by weekday and hour {{period}}, Prague time',
     label: 'Plays per weekday and hour of the day',
     notPlayed: 'Not played.',
   },
