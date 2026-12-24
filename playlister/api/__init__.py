@@ -38,6 +38,11 @@ def create_app(db_path: str | None = None):
     def not_found(request, exc):
         return fastapi.responses.JSONResponse(status_code=404, content={"detail": "Not found"})
 
+    # an id or a page which does not fit into an integer of SQLite
+    @app.exception_handler(OverflowError)
+    def too_large(request, exc):
+        return fastapi.responses.JSONResponse(status_code=422, content={"detail": "Number too large"})
+
     # peewee wraps the errors of executing a query, not those of reading its rows
     @app.exception_handler(peewee.OperationalError)
     @app.exception_handler(sqlite3.OperationalError)

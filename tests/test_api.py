@@ -557,6 +557,12 @@ class TestApi(unittest.TestCase):
         self.get('/api/v1/interprets/999', 404)
         self.get('/api/v1/tracks/999', 404)
 
+    def test_tooLargeNumbers(self):
+        large = 10 ** 30
+        self.get(f'/api/v1/tracks/{large}', 422)
+        self.get('/api/v1/stats/summary', 422, station=large)
+        self.get('/api/v1/played', 422, page=large)
+
 
 class TestFrontend(unittest.TestCase):
     def setUp(self):
