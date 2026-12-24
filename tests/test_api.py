@@ -1,9 +1,11 @@
+import concurrent.futures
 import datetime
 import os
 import pathlib
 import re
 import sqlite3
 import tempfile
+import threading
 import unittest
 import unittest.mock
 
@@ -14,6 +16,7 @@ import playlister.api
 import playlister.db
 import playlister.migrations
 from playlister import model
+from playlister.api.limit import ExpensiveRequestsMiddleware, ResponseCache
 from playlister.daemon import data
 from playlister.daemon.loaders import Loader
 from playlister.daemon.persist import DatabaseWriter
@@ -407,6 +410,67 @@ class TestApi(unittest.TestCase):
             r = client.get(f'/slow/{part}')
             self.assertEqual((r.status_code, r.json()), (503, {'detail': 'The query took too long'}), part)
         self.assertEqual(client.get('/api/v1/stations').status_code, 200)  # each request has its own deadline
+
+    def test_statsCached(self):
+        with self.assertLogs('peewee', level='DEBUG') as logs:
+            first = self.get('/api/v1/stats/summary', station=1)
+            queries = len(logs.records)
+            self.assertEqual(self.get('/api/v1/stats/summary', station=1), first)
+            self.assertEqual(len(logs.records), queries)
+            self.assertNotEqual(self.get('/api/v1/stats/summary', station=2), first)
+            queries = len(logs.records)
+            self.get('/api/v1/played')
+            queries_played = len(logs.records) - queries
+            self.get('/api/v1/played')  # a playlist is not
+            self.assertEqual(len(logs.records), queries + 2 * queries_played)
+
+        self.get('/api/v1/stats/trending', 400)
+        self.get('/api/v1/stats/trending', 400)  # nor an error, but it is the same
+
+    def test_responseCache(self):
+        def response(size):
+            return [{'type': 'http.response.start', 'status': 200}, {'type': 'http.response.body', 'body': b'x' * size}]
+
+        cache = ResponseCache(ttl=60, max_bytes=10_000)
+        for name in ('a', 'b'):
+            cache.put((name, b''), response(3000))
+        self.assertIsNotNone(cache.get(('a', b'')))
+        cache.put(('c', b''), response(3000))  # b is the least recently used one
+        self.assertEqual([cache.get((name, b'')) is not None for name in 'abc'], [True, False, True])
+        cache.put(('d', b''), response(20_000))
+        self.assertEqual(cache.size, 0)
+
+        with unittest.mock.patch('playlister.api.limit.time.monotonic', return_value=0):
+            cache.put(('a', b''), response(1))
+        self.assertIsNone(cache.get(('a', b'')))
+        self.assertEqual(cache.size, 0)
+
+    def test_expensiveRequestsLimited(self):
+        app = fastapi.FastAPI()
+        app.add_middleware(ExpensiveRequestsMiddleware, max_running=2, cache_ttl=0, max_wait=0.2)
+        started, finish = threading.Semaphore(0), threading.Event()
+
+        @app.get('/api/v1/stats/slow')
+        def slow():
+            started.release()
+            finish.wait(10)
+
+        @app.get('/api/v1/stations')
+        def cheap():
+            pass
+
+        with fastapi.testclient.TestClient(app) as client, concurrent.futures.ThreadPoolExecutor() as executor:
+            try:
+                running = [executor.submit(client.get, '/api/v1/stats/slow') for _ in range(2)]
+                for _ in running:
+                    self.assertTrue(started.acquire(timeout=5))
+                r = client.get('/api/v1/stats/slow')
+                self.assertEqual((r.status_code, r.headers['retry-after']), (503, '10'))
+                self.assertEqual(client.get('/api/v1/stations').status_code, 200)
+            finally:
+                finish.set()
+            self.assertEqual([r.result().status_code for r in running], [200, 200])
+            self.assertEqual(client.get('/api/v1/stats/slow').status_code, 200)
 
     def test_slowRequestLogged(self):
         messages = []

@@ -8,6 +8,7 @@ import sqlite3
 import playlister.db
 from .deadline import QueryDeadlineMiddleware
 from .frontend import mount_frontend
+from .limit import ExpensiveRequestsMiddleware
 from .now import NowPlayingCache
 from .slowlog import SlowRequestLogMiddleware
 from .v1.main import router as v1
@@ -27,6 +28,9 @@ def create_app(db_path: str | None = None):
 
     # a query taking longer is interrupted, so that it does not hold one of the threads of the requests
     app.add_middleware(QueryDeadlineMiddleware, seconds=float(os.environ.get('PLAYLISTER_QUERY_TIMEOUT', 10)))
+    # outside of the deadline, which is of the queries, not of the waiting for them
+    app.add_middleware(ExpensiveRequestsMiddleware, max_running=int(os.environ.get('PLAYLISTER_MAX_QUERIES', 4)),
+                       cache_ttl=float(os.environ.get('PLAYLISTER_STATS_TTL', 300)))
     # added last, so the outermost: the time of the whole request, the 503 of an interrupted query included
     app.add_middleware(SlowRequestLogMiddleware)
 

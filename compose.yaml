@@ -11,6 +11,9 @@
 #   PLAYLISTER_QUERY_TIMEOUT  seconds the queries of a request may take, then it fails with 503, default 10
 #   PLAYLISTER_BUILD_VERSION  the version in the footer of an image built here (--build), dev when not given:
 #                         PLAYLISTER_BUILD_VERSION=$(git describe --tags --always --dirty) podman compose up -d --build
+#   PLAYLISTER_MAX_QUERIES  requests with expensive queries running at once, the others wait up to 5 seconds
+#                         and then fail with 503, default 4
+#   PLAYLISTER_STATS_TTL  seconds for which the statistics are cached, default 300, 0 not to cache them
 
 name: playlister
 
@@ -47,6 +50,8 @@ services:
       PLAYLISTER_HEALTH_MAX_AGE: ${PLAYLISTER_HEALTH_MAX_AGE:-1800}
       PLAYLISTER_NOW_TTL: ${PLAYLISTER_NOW_TTL:-15}
       PLAYLISTER_QUERY_TIMEOUT: ${PLAYLISTER_QUERY_TIMEOUT:-10}
+      PLAYLISTER_MAX_QUERIES: ${PLAYLISTER_MAX_QUERIES:-4}
+      PLAYLISTER_STATS_TTL: ${PLAYLISTER_STATS_TTL:-300}
     healthcheck:
       # fails also when the daemon does not fetch, see /api/v1/health for details.
       # No spaces inside the arguments: some tools, e.g. Dockhand, split them on the way to Podman.
