@@ -521,3 +521,9 @@ class TestFrontend(unittest.TestCase):
         self.assertEqual(self.client.get('/assets/missing.js').status_code, 404)
         self.assertEqual(self.client.get('/api/v1/stations').status_code, 200)
         self.assertEqual(self.client.get('/api/v2/stations').status_code, 404)
+
+    def test_robots(self):
+        r = self.client.get('/robots.txt')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.headers['content-type'], 'text/plain; charset=utf-8')
+        self.assertEqual(r.text, 'User-agent: *\nAllow: /playlister/api/\nDisallow: /playlister/*?\n')

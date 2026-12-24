@@ -16,6 +16,9 @@ The web UI listens on `127.0.0.1:8771`; see the top of `compose.yaml` for the va
 the image tag, or the path when the app runs behind a reverse proxy under a prefix
 (e.g. `PLAYLISTER_BASE_PATH=/playlister` when the proxy maps `/playlister/` to the container's `/`).
 
+`/robots.txt` lets crawlers index the pages, but not their variants with a filter in the query.
+Crawlers read it only at the root of the host, so under a prefix let the proxy serve the app's one there.
+
 `/api/v1/health` responds 503 when some station has not been fetched successfully for
 `PLAYLISTER_HEALTH_MAX_AGE` (30 minutes by default) and lists the last error of each station.
 The API container's health check uses it, so `podman ps` shows the stack as unhealthy;
