@@ -5,6 +5,7 @@ import Box from '@mui/material/Box';
 import HourGrid from '../components/HourGrid';
 import Link from '../components/Link';
 import MusicServiceLinks from '../components/MusicServiceLinks';
+import NotFound from '../components/NotFound';
 import PlaysOverTime from '../components/PlaysOverTime';
 import PageFilterBar from '../components/PageFilterBar';
 import PlaysTable from '../components/PlaysTable';
@@ -13,7 +14,7 @@ import StatTiles from '../components/StatTiles';
 import { summaryTiles } from '../components/summaryTiles';
 import Page from '../components/layout/Page';
 import PageHeader from '../components/layout/PageHeader';
-import { loadError, useApi } from '../hooks/useApi';
+import { isNotFound, loadError, useApi } from '../hooks/useApi';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { PlaysSummary, Track } from '../model';
 import { interpretPath, trackPath, useCanonicalPath } from '../paths';
@@ -28,7 +29,9 @@ export default function TrackPage() {
   const summary = useApi<PlaysSummary>(`/tracks/${trackId}/summary`, filter.params, { keepPrevious: true })
   const interpret = track.data?.interpret
   useCanonicalPath(track.data && String(track.data.id) === trackId ? trackPath(track.data) : undefined)
-  useDocumentTitle(track.data && `${track.data.interpret.name}: ${track.data.name}`)
+  const missing = isNotFound(loadError(track))
+  useDocumentTitle(missing ? t('errors.noTrack') : track.data && `${track.data.interpret.name}: ${track.data.name}`)
+  if (missing) return <NotFound kind={t('track.kind')} title={t('errors.noTrack')} />
 
   return (
     <LinkSearch value={filter.linkSearch()}>

@@ -28,6 +28,11 @@ export function isTooLong(error: unknown) {
     && (error.response?.status === 503 || error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT')
 }
 
+/** Whether what was asked for does not exist, or could not: 422 is of an id which is not a number */
+export function isNotFound(error: unknown) {
+  return Axios.isAxiosError(error) && (error.response?.status === 404 || error.response?.status === 422)
+}
+
 /**
  * Whether to try a failed request again, up to three times: not when it took too long, it would take as long again and
  * load the server, nor when the server refused it, e.g. 404

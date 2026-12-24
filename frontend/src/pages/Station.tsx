@@ -14,13 +14,14 @@ import Loading from '../components/Loading';
 import OnAirBadge from '../components/OnAirBadge';
 import StationProfile from '../components/StationProfile';
 import TimeJump from '../components/TimeJump';
+import NotFound from '../components/NotFound';
 import PageFilterBar from '../components/PageFilterBar';
 import TopLists from '../components/TopLists';
 import TrackName from '../components/TrackName';
 import Page from '../components/layout/Page';
 import PageHeader from '../components/layout/PageHeader';
 import Section from '../components/layout/Section';
-import { loadError, useApi } from '../hooks/useApi';
+import { isNotFound, loadError, useApi } from '../hooks/useApi';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { formatDate } from '../i18n/format';
 import { Paginated, Station, StationNow, TrackPlayed } from '../model';
@@ -259,7 +260,9 @@ export default function StationPage({ view }: { view: 'playlist' | 'charts' }) {
   const now = useApi<StationNow>(`/stations/${stationId}/now`, {}, { refetchInterval: 15_000, enabled: station.data?.active })
   const path = station.data && String(station.data.id) === stationId ? stationPath(station.data) : undefined
   useCanonicalPath(path && `${path}${VIEWS.find(v => v.view === view)!.path}`)
-  useDocumentTitle(station.data && (view === 'charts' ? `${station.data.name}: ${t('station.stats')}` : station.data.name))
+  const missing = isNotFound(loadError(station))
+  useDocumentTitle(missing ? t('errors.noStation') : station.data && (view === 'charts' ? `${station.data.name}: ${t('station.stats')}` : station.data.name))
+  if (missing) return <NotFound kind={t('station.kind')} title={t('errors.noStation')} />
 
   return (
     <Page>

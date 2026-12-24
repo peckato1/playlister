@@ -108,6 +108,11 @@ const en = {
   errors: {
     tooLong: 'Loading took too long. Try a shorter period, or try again later.',
     failed: 'Could not load, try again later.',
+    noStation: 'No such station',
+    noInterpret: 'No such interpret',
+    noTrack: 'No such track',
+    notFoundHint: 'The link may be wrong. Try the search above, or go to the',
+    toHome: 'home page',
   },
 
   home: {

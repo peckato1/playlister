@@ -4,6 +4,7 @@ import dayjs from 'dayjs';
 import Box from '@mui/material/Box';
 import HourGrid from '../components/HourGrid';
 import MusicServiceLinks from '../components/MusicServiceLinks';
+import NotFound from '../components/NotFound';
 import PlaysOverTime from '../components/PlaysOverTime';
 import PageFilterBar from '../components/PageFilterBar';
 import PlaysTable from '../components/PlaysTable';
@@ -13,7 +14,7 @@ import TopTracksOfInterpret from '../components/TopTracksOfInterpret';
 import { summaryTiles } from '../components/summaryTiles';
 import Page from '../components/layout/Page';
 import PageHeader from '../components/layout/PageHeader';
-import { loadError, useApi } from '../hooks/useApi';
+import { isNotFound, loadError, useApi } from '../hooks/useApi';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { Interpret, PlaysSummary } from '../model';
 import { interpretPath, useCanonicalPath } from '../paths';
@@ -28,7 +29,9 @@ export default function InterpretPage() {
   const summary = useApi<PlaysSummary>(`/interprets/${interpretId}/summary`, filter.params, { keepPrevious: true })
   const all = debut.data
   useCanonicalPath(interpret.data && String(interpret.data.id) === interpretId ? interpretPath(interpret.data) : undefined)
-  useDocumentTitle(interpret.data?.name)
+  const missing = isNotFound(loadError(interpret))
+  useDocumentTitle(missing ? t('errors.noInterpret') : interpret.data?.name)
+  if (missing) return <NotFound kind={t('interpret.kind')} title={t('errors.noInterpret')} />
 
   return (
     <LinkSearch value={filter.linkSearch()}>

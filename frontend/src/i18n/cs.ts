@@ -123,6 +123,11 @@ const cs: Translation = {
   errors: {
     tooLong: 'Načítání trvalo příliš dlouho. Zkuste kratší období, nebo to zkuste později.',
     failed: 'Nepodařilo se načíst, zkuste to později.',
+    noStation: 'Taková stanice tu není',
+    noInterpret: 'Takový interpret tu není',
+    noTrack: 'Taková skladba tu není',
+    notFoundHint: 'Odkaz je možná chybný. Zkuste hledání nahoře, nebo přejděte na',
+    toHome: 'úvodní stránku',
   },
 
   home: {
