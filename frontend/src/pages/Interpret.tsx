@@ -14,6 +14,7 @@ import { summaryTiles } from '../components/summaryTiles';
 import Page from '../components/layout/Page';
 import PageHeader from '../components/layout/PageHeader';
 import { loadError, useApi } from '../hooks/useApi';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { Interpret, PlaysSummary } from '../model';
 import { interpretPath, useCanonicalPath } from '../paths';
 import { LinkSearch, usePageFilter } from '../pageFilter';
@@ -27,6 +28,7 @@ export default function InterpretPage() {
   const summary = useApi<PlaysSummary>(`/interprets/${interpretId}/summary`, filter.params, { keepPrevious: true })
   const all = debut.data
   useCanonicalPath(interpret.data && String(interpret.data.id) === interpretId ? interpretPath(interpret.data) : undefined)
+  useDocumentTitle(interpret.data?.name)
 
   return (
     <LinkSearch value={filter.linkSearch()}>

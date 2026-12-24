@@ -14,6 +14,7 @@ import { summaryTiles } from '../components/summaryTiles';
 import Page from '../components/layout/Page';
 import PageHeader from '../components/layout/PageHeader';
 import { loadError, useApi } from '../hooks/useApi';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { PlaysSummary, Track } from '../model';
 import { interpretPath, trackPath, useCanonicalPath } from '../paths';
 import { LinkSearch, usePageFilter } from '../pageFilter';
@@ -27,6 +28,7 @@ export default function TrackPage() {
   const summary = useApi<PlaysSummary>(`/tracks/${trackId}/summary`, filter.params, { keepPrevious: true })
   const interpret = track.data?.interpret
   useCanonicalPath(track.data && String(track.data.id) === trackId ? trackPath(track.data) : undefined)
+  useDocumentTitle(track.data && `${track.data.interpret.name}: ${track.data.name}`)
 
   return (
     <LinkSearch value={filter.linkSearch()}>

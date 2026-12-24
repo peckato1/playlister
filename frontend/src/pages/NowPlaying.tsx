@@ -11,6 +11,7 @@ import PageHeader from '../components/layout/PageHeader';
 import QuickStats from '../components/QuickStats';
 import StationCard from '../components/StationCard';
 import { useApi } from '../hooks/useApi';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { formatDate } from '../i18n/format';
 import { StationNow } from '../model';
 import { CATEGORIES, categoryText } from '../stations';
@@ -22,6 +23,7 @@ export default function NowPlaying() {
   const [searchParams, setSearchParams] = useSearchParams()
   const onlyMusic = searchParams.get('only') === 'music'
   const now = useApi<StationNow[]>('/now', {}, { refetchInterval: REFRESH * 1000 })
+  useDocumentTitle(t('home.title'))
 
   const stations = (now.data ?? []).filter(s => !onlyMusic || s.status === 'music')
   const groups = [

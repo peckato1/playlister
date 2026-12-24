@@ -7,6 +7,7 @@ import Page from '../components/layout/Page';
 import PageHeader from '../components/layout/PageHeader';
 import Section from '../components/layout/Section';
 import { isTooLong, loadError, useApi } from '../hooks/useApi';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { Paginated, Station } from '../model';
 import { stationPath } from '../paths';
 import { CATEGORIES, categoryText } from '../stations';
@@ -34,6 +35,7 @@ function StationRow({ station }: { station: Station }) {
 export default function Stations() {
   const { t } = useTranslation()
   const stations = useApi<Paginated<Station>>('/stations', { limit: 500 })
+  useDocumentTitle(t('stations.title'))
   const all = stations.data?.data ?? []
   const active = all.filter(s => s.active)
 

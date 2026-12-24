@@ -21,6 +21,7 @@ import Page from '../components/layout/Page';
 import PageHeader from '../components/layout/PageHeader';
 import Section from '../components/layout/Section';
 import { loadError, useApi } from '../hooks/useApi';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { formatDate } from '../i18n/format';
 import { Paginated, Station, StationNow, TrackPlayed } from '../model';
 import { LinkSearch, usePageFilter } from '../pageFilter';
@@ -258,6 +259,7 @@ export default function StationPage({ view }: { view: 'playlist' | 'charts' }) {
   const now = useApi<StationNow>(`/stations/${stationId}/now`, {}, { refetchInterval: 15_000, enabled: station.data?.active })
   const path = station.data && String(station.data.id) === stationId ? stationPath(station.data) : undefined
   useCanonicalPath(path && `${path}${VIEWS.find(v => v.view === view)!.path}`)
+  useDocumentTitle(station.data && (view === 'charts' ? `${station.data.name}: ${t('station.stats')}` : station.data.name))
 
   return (
     <Page>
