@@ -533,7 +533,8 @@ class TestApi(unittest.TestCase):
         self.set_status(1, last_success_at=now - datetime.timedelta(minutes=5))
         self.set_status(2, last_success_at=now - datetime.timedelta(hours=1), last_error_at=now, last_error='boom')
         res = self.get('/api/v1/health', 503)
-        self.assertEqual([(s['ok'], s['last_error']) for s in res['stations']], [(True, None), (False, 'boom')])
+        self.assertEqual([(s['ok'], s['last_error_at'] is not None) for s in res['stations']], [(True, False), (False, True)])
+        self.assertNotIn('boom', str(res))
 
         self.set_status(2, last_success_at=now)
         self.assertEqual(self.get('/api/v1/health')['ok'], True)

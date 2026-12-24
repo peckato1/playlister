@@ -20,7 +20,8 @@ the image tag, or the path when the app runs behind a reverse proxy under a pref
 Crawlers read it only at the root of the host, so under a prefix let the proxy serve the app's one there.
 
 `/api/v1/health` responds 503 when some station has not been fetched successfully for
-`PLAYLISTER_HEALTH_MAX_AGE` (30 minutes by default) and lists the last error of each station.
+`PLAYLISTER_HEALTH_MAX_AGE` (30 minutes by default) and lists the time of the last error of each
+station; what it was is in the log of the daemon (`podman compose logs daemon`).
 The API container's health check uses it, so `podman ps` shows the stack as unhealthy;
 point an external monitor at it to get notified.
 

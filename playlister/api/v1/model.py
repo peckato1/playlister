@@ -115,8 +115,7 @@ class StationStatus(pydantic.BaseModel):
     name: str
     ok: bool
     last_success_at: datetime.datetime | None
-    last_error_at: datetime.datetime | None
-    last_error: str | None
+    last_error_at: datetime.datetime | None  # what the error was is only in the log of the daemon, the API is public
 
 
 class Health(pydantic.BaseModel):

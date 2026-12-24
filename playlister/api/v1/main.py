@@ -269,7 +269,6 @@ def health(request: fastapi.Request, response: fastapi.Response) -> apimodel.Hea
         ok=s.last_success_at is not None and now - s.last_success_at <= max_age,
         last_success_at=s.last_success_at,
         last_error_at=s.last_error_at,
-        last_error=s.last_error,
     ) for s in m.Station.select().where(m.Station.active).order_by(m.Station.id)]
 
     ok = len(stations) > 0 and all(s.ok for s in stations)
