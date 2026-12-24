@@ -503,6 +503,9 @@ class TestFrontend(unittest.TestCase):
         db = playlister.db.open_database(str(root / 'test.sqlite'))
         with db:
             playlister.migrations.migrate(db)
+            DatabaseWriter(db, model.Station.create(name='Dvojka', loader_class='NowTestLoader')).write(T0, [
+                data.Played(start=T0, interpret_name='Čechomor', track_name='Proměny'),
+            ])
 
         with unittest.mock.patch.dict(os.environ, {'PLAYLISTER_FRONTEND_DIR': str(root / 'dist'),
                                                    'PLAYLISTER_BASE_PATH': '/playlister'}):
@@ -521,6 +524,20 @@ class TestFrontend(unittest.TestCase):
         self.assertEqual(self.client.get('/assets/missing.js').status_code, 404)
         self.assertEqual(self.client.get('/api/v1/stations').status_code, 200)
         self.assertEqual(self.client.get('/api/v2/stations').status_code, 404)
+
+    def test_missingPages(self):
+        for path in ['/', '/stations', '/stations/', '/charts', '/charts?period=week', '/stations/1', '/stations/1/charts',
+                     '/stations/1/dvojka', '/stations/1/dvojka/charts', '/interprets/1', '/interprets/1/cechomor',
+                     '/tracks/1/', '/tracks/1/cechomor-promeny', '/tracks/1/stats', '/Tracks/1']:
+            with self.subTest(path):
+                self.assertEqual(self.client.get(path).status_code, 200)
+
+        for path in ['/stations/2', '/stations/2/charts', '/stations/1/dvojka/x', '/interprets/2', '/tracks/2/x', '/tracks/x',
+                     '/tracks/' + '9' * 30, '/tracks', '/charts/x', '/wp-login.php', '/favicon.ico']:
+            with self.subTest(path):
+                r = self.client.get(path)
+                self.assertEqual(r.status_code, 404)
+                self.assertEqual(r.text, '<head><base href="/playlister/" /></head>')  # the app all the same
 
     def test_robots(self):
         r = self.client.get('/robots.txt')
