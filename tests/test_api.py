@@ -1,6 +1,7 @@
 import datetime
 import os
 import pathlib
+import re
 import sqlite3
 import tempfile
 import unittest
@@ -497,7 +498,7 @@ class TestFrontend(unittest.TestCase):
         self.tmpdir = tempfile.TemporaryDirectory()
         root = pathlib.Path(self.tmpdir.name)
         (root / 'dist' / 'assets').mkdir(parents=True)
-        (root / 'dist' / 'index.html').write_text('<head><base href="/" /></head>')
+        (root / 'dist' / 'index.html').write_text('<head><base href="/" /><title>Playlister</title></head>')
         (root / 'dist' / 'assets' / 'app.js').write_text('js')
 
         db = playlister.db.open_database(str(root / 'test.sqlite'))
@@ -505,6 +506,7 @@ class TestFrontend(unittest.TestCase):
             playlister.migrations.migrate(db)
             DatabaseWriter(db, model.Station.create(name='Dvojka', loader_class='NowTestLoader')).write(T0, [
                 data.Played(start=T0, interpret_name='Čechomor', track_name='Proměny'),
+                data.Played(start=T0 + datetime.timedelta(minutes=5), interpret_name='<b> & "C"', track_name='</title>'),
             ])
 
         with unittest.mock.patch.dict(os.environ, {'PLAYLISTER_FRONTEND_DIR': str(root / 'dist'),
@@ -518,7 +520,7 @@ class TestFrontend(unittest.TestCase):
         for path in ['/', '/tracks/1']:
             r = self.client.get(path)
             self.assertEqual(r.status_code, 200)
-            self.assertEqual(r.text, '<head><base href="/playlister/" /></head>')
+            self.assertTrue(r.text.startswith('<head><base href="/playlister/" /><title>'), r.text)
 
         self.assertEqual(self.client.get('/assets/app.js').text, 'js')
         self.assertEqual(self.client.get('/assets/missing.js').status_code, 404)
@@ -532,12 +534,29 @@ class TestFrontend(unittest.TestCase):
             with self.subTest(path):
                 self.assertEqual(self.client.get(path).status_code, 200)
 
-        for path in ['/stations/2', '/stations/2/charts', '/stations/1/dvojka/x', '/interprets/2', '/tracks/2/x', '/tracks/x',
+        for path in ['/stations/2', '/stations/2/charts', '/stations/1/dvojka/x', '/interprets/3', '/tracks/3/x', '/tracks/x',
                      '/tracks/' + '9' * 30, '/tracks', '/charts/x', '/wp-login.php', '/favicon.ico']:
             with self.subTest(path):
                 r = self.client.get(path)
                 self.assertEqual(r.status_code, 404)
-                self.assertEqual(r.text, '<head><base href="/playlister/" /></head>')  # the app all the same
+                self.assertEqual(r.text, '<head><base href="/playlister/" /><title>Playlister</title></head>')
+
+    def test_metaTags(self):
+        def tags(path):
+            text = self.client.get(path).text
+            self.assertEqual(text.count('<title>'), 1)
+            return (re.search('<title>(.*?)</title>', text)[1], re.search('property="og:title" content="(.*?)"', text)[1],
+                    re.search('property="og:description" content="(.*?)"', text)[1])
+
+        self.assertEqual(tags('/')[:2], ('Playlister', 'Playlister'))
+        self.assertEqual(tags('/charts/')[:2], ('Žebříčky – Playlister', 'Žebříčky'))
+        self.assertEqual(tags('/stations/1/dvojka/charts')[:2], ('Dvojka – Playlister', 'Dvojka'))
+        self.assertEqual(tags('/interprets/1')[:2], ('Čechomor – Playlister', 'Čechomor'))
+        self.assertEqual(tags('/tracks/1'), (
+            'Čechomor: Proměny – Playlister', 'Čechomor: Proměny',
+            'Kdy a na kterých stanicích Českého rozhlasu se hraje skladba Čechomor: Proměny.'))
+        # the names come from the playlists
+        self.assertEqual(tags('/tracks/2')[1], '&lt;b&gt; &amp; &quot;C&quot;: &lt;/title&gt;')
 
     def test_robots(self):
         r = self.client.get('/robots.txt')
